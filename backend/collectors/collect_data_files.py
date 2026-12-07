@@ -1,13 +1,13 @@
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
+from backends.ports.manifests_port import DataFileRow, ManifestToRead
 from base_classes.base_file import BaseFile, HiddenFile
 from collectors.collect_manifests import ManifestRecord
 from collectors.collector import Collector, FilesCollection
 from collectors.row_lineage import RowIdAssignment, build_row_id_fields
 from constants import DATA_FILES_CUTOFF_UNKNOWN_WARNING, DATA_FILES_CUTOFF_WARNING, FileType
 from env import Env
-from extractors.data_files_extractor import DataFilesExtractor
 from collectors.utils import format_partition
 from base_classes.utils import timed
 from iceberg_ports.readable_metrics import RawFileMetrics
@@ -60,7 +60,26 @@ class CollectDataFiles(Collector):
 
     @timed
     def collect(self) -> FilesCollection:
-        newest_data_files_rows = DataFilesExtractor(self._table_name, self._manifests).extract_dataframe().collect()
+        result = self._backend.read_data_files(
+            self._table_name,
+            [
+                ManifestToRead(
+                    manifest.file_path,
+                    manifest.added_snapshot_id,
+                    manifest.added_snapshot_timestamp,
+                    bool(manifest.hidden_manifest_data.row_id_assignments),
+                )
+                for manifest in self._manifests
+            ],
+            Env.MAX_DATA_FILES_TO_COLLECT + 1,
+        )
+        for manifest in self._manifests:
+            manifest.errors.extend(result.manifest_errors.get(manifest.file_path, []))
+
+        if result.batch_error is not None:
+            raise result.batch_error
+
+        newest_data_files_rows = result.rows
 
         cutoff = self._find_cutoff(newest_data_files_rows)
         if cutoff is None:
@@ -74,8 +93,7 @@ class CollectDataFiles(Collector):
         warnings = {"data_files_cutoff": [self._build_cutoff_warning(cutoff)]}
         return FilesCollection(files=self._data_files, warnings=warnings, data_files_cutoff_reached=True)
 
-    def _process_data_file_row(self, data_file_row) -> DataFileRecord:
-        data_file_dict = data_file_row.asDict(recursive=True)
+    def _process_data_file_row(self, data_file_dict: DataFileRow) -> DataFileRecord:
         row_id_fields = build_row_id_fields(self._build_row_id_assignments(data_file_dict["row_id_entries"]))
 
         return DataFileRecord(
@@ -137,23 +155,23 @@ class CollectDataFiles(Collector):
         return FileType.EQUALITY_DELETE
 
     @staticmethod
-    def _find_cutoff(newest_data_files_rows) -> Optional[DataFilesCutoff]:
+    def _find_cutoff(newest_data_files_rows: list[DataFileRow]) -> Optional[DataFilesCutoff]:
         if len(newest_data_files_rows) <= Env.MAX_DATA_FILES_TO_COLLECT:
             return None
 
         first_excluded_row = newest_data_files_rows[Env.MAX_DATA_FILES_TO_COLLECT]
 
-        return DataFilesCutoff(first_excluded_row.latest_snapshot_id, first_excluded_row.latest_snapshot_timestamp)
+        return DataFilesCutoff(first_excluded_row["latest_snapshot_id"], first_excluded_row["latest_snapshot_timestamp"])
 
     @staticmethod
-    def _is_newer_than_cutoff(data_file_row, cutoff: DataFilesCutoff) -> bool:
-        if data_file_row.latest_snapshot_timestamp is None:
+    def _is_newer_than_cutoff(data_file_row: DataFileRow, cutoff: DataFilesCutoff) -> bool:
+        if data_file_row["latest_snapshot_timestamp"] is None:
             return False
 
         if cutoff.snapshot_timestamp is None:
             return True
 
-        return data_file_row.latest_snapshot_timestamp > cutoff.snapshot_timestamp
+        return data_file_row["latest_snapshot_timestamp"] > cutoff.snapshot_timestamp
 
     @staticmethod
     def _build_cutoff_warning(cutoff: DataFilesCutoff) -> str:

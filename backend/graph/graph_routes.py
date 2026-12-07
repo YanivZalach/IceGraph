@@ -1,7 +1,7 @@
 import traceback
 
+from backends import backend_analysis_errors, get_backend
 from flask import Blueprint, jsonify, request
-from pyspark.errors import AnalysisException
 
 from base_classes.utils import verify_iceberg_table
 from constants import JOB_TOKEN_FIELD
@@ -25,8 +25,8 @@ def graph_data():
     try:
         verify_iceberg_table(table_name)
 
-    except AnalysisException as e:
-        logger.error(f"Spark Error: {e}\n{traceback.format_exc()}")
+    except backend_analysis_errors() as e:
+        logger.error(f"{get_backend().name} Error: {e}\n{traceback.format_exc()}")
 
         return jsonify({"error": str(e)}), 400
 

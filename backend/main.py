@@ -1,11 +1,11 @@
 import os
 import threading
 import traceback
+from backends import backend_analysis_errors, close_backend, get_backend
 from pathlib import Path
 
 from flask import Flask, Response, jsonify, request, send_from_directory
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
-from pyspark.errors import AnalysisException
 
 from assistant.assistant_routes import assistant_blueprint, assistant_jobs
 from base_classes.utils import collect_graph_metadata_file, verify_iceberg_table
@@ -14,7 +14,6 @@ from graph.graph_routes import graph_blueprint, graph_jobs
 from icegraph_logger import logger
 from partition_files.partition_files_routes import partition_files_blueprint, partition_files_jobs
 from snapshot_map.snapshot_mapping import collect_snapshot_map
-from spark_connect import close_spark_connect_session
 from collectors.collect_table_description import TableDescriptionCollector
 from collectors.collect_table_metadata import TableMetadataCollector
 from table_list_catalog.table_list_catalog import TableListCatalog
@@ -59,8 +58,8 @@ def list_tables():
             }
         )
 
-    except AnalysisException as e:
-        logger.error(f"Spark Error: {e}\n{traceback.format_exc()}")
+    except backend_analysis_errors() as e:
+        logger.error(f"{get_backend().name} Error: {e}\n{traceback.format_exc()}")
         return jsonify({"error": str(e)}), 400
 
     except Exception as e:
@@ -85,8 +84,8 @@ def graph_metadata_file(table_name):
         logger.error(f"Invalid graph metadata request: {e}\n{traceback.format_exc()}")
         return jsonify({"error": str(e)}), 400
 
-    except AnalysisException as e:
-        logger.error(f"Spark Error: {e}\n{traceback.format_exc()}")
+    except backend_analysis_errors() as e:
+        logger.error(f"{get_backend().name} Error: {e}\n{traceback.format_exc()}")
         return jsonify({"error": str(e)}), 400
 
     except Exception as e:
@@ -104,8 +103,8 @@ def table_metadata(table_name):
         logger.error(f"Invalid table metadata request: {e}\n{traceback.format_exc()}")
         return jsonify({"error": str(e)}), 400
 
-    except AnalysisException as e:
-        logger.error(f"Spark Error: {e}\n{traceback.format_exc()}")
+    except backend_analysis_errors() as e:
+        logger.error(f"{get_backend().name} Error: {e}\n{traceback.format_exc()}")
         return jsonify({"error": str(e)}), 400
 
     except Exception as e:
@@ -119,8 +118,8 @@ def table_description():
     try:
         return jsonify(TableDescriptionCollector(table_name).collect())
 
-    except AnalysisException as e:
-        logger.error(f"Spark Error: {e}\n{traceback.format_exc()}")
+    except backend_analysis_errors() as e:
+        logger.error(f"{get_backend().name} Error: {e}\n{traceback.format_exc()}")
         return jsonify({"error": str(e)}), 400
 
     except Exception as e:
@@ -144,8 +143,8 @@ def snapshot_map(table_name):
         logger.error(f"Invalid snapshot map request: {e}\n{traceback.format_exc()}")
         return jsonify({"error": str(e)}), 400
 
-    except AnalysisException as e:
-        logger.error(f"Spark Error: {e}\n{traceback.format_exc()}")
+    except backend_analysis_errors() as e:
+        logger.error(f"{get_backend().name} Error: {e}\n{traceback.format_exc()}")
         return jsonify({"error": str(e)}), 400
 
     except Exception as e:
@@ -172,7 +171,7 @@ if __name__ == "__main__":
         watchdog.daemon = True
         watchdog.start()
 
-        close_spark_connect_session()
+        close_backend()
         graph_jobs.shutdown()
         partition_files_jobs.shutdown()
         assistant_jobs.shutdown()

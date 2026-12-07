@@ -2,10 +2,10 @@ import re
 import secrets
 import threading
 import traceback
+from backends import backend_analysis_errors, get_backend
 from concurrent.futures import ThreadPoolExecutor
 
 from flask import copy_current_request_context
-from pyspark.errors import AnalysisException
 
 from constants import COLLECTION_STAGES, JOB_TOKEN_FIELD, STAGE_BUILD_GRAPH
 from env import Env
@@ -124,8 +124,8 @@ class GraphJobs:
             self._safe_update_job(job_id, status="completed", result=result)
             logger.info(f"Job {job_id} completed")
 
-        except AnalysisException as e:
-            logger.error(f"Spark Error in job {job_id}: {e}\n{traceback.format_exc()}")
+        except backend_analysis_errors() as e:
+            logger.error(f"{get_backend().name} Error in job {job_id}: {e}\n{traceback.format_exc()}")
             self._safe_update_job(job_id, status="failed", error=str(e))
 
         except Exception as e:

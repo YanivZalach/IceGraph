@@ -1,20 +1,12 @@
 import threading
 from dataclasses import dataclass
-from typing import Optional
 
 import arrow
 
+from backends import get_backend
 from base_classes.utils import timed
 from env import Env
 from metrics import table_list_cache_reads_total
-from spark_connect import open_spark_connect_session
-from table_list_catalog.utils import (
-    collect_catalogs_tables_names,
-    collect_databases_in_catalogs,
-    filter_catalogs_to_include,
-    get_spark_default_catalog,
-    list_catalog_names,
-)
 
 
 @dataclass
@@ -24,11 +16,11 @@ class CacheEntry:
 
 
 class TableListCatalog:
-    _cache: Optional[CacheEntry] = None
+    _cache: CacheEntry | None = None
     _cache_write_lock = threading.Lock()
 
     def __init__(self):
-        self._spark = open_spark_connect_session()
+        self._backend = get_backend()
 
     @timed
     def collect(self) -> list[str]:
@@ -52,7 +44,7 @@ class TableListCatalog:
         return cache_entry.tables
 
     @staticmethod
-    def _fresh_cached_tables() -> Optional[list[str]]:
+    def _fresh_cached_tables() -> list[str] | None:
         cache = TableListCatalog._cache
         if cache and (arrow.utcnow() - cache.timestamp).total_seconds() < Env.TABLE_LIST_CACHE_TTL_SECONDS:
             return cache.tables
@@ -61,12 +53,6 @@ class TableListCatalog:
     def _collect_candidates(self) -> CacheEntry:
         run_time = arrow.utcnow()
 
-        catalogs = list_catalog_names(self._spark)
-        included_catalogs = filter_catalogs_to_include(self._spark, catalogs)
-        databases = collect_databases_in_catalogs(self._spark, included_catalogs)
-
-        tables = collect_catalogs_tables_names(self._spark, databases)
-        spark_default_catalog = get_spark_default_catalog(self._spark)
-        clean_tables = sorted([table.removeprefix(f"{spark_default_catalog}.") for table in tables])
+        clean_tables = self._backend.list_table_names()
 
         return CacheEntry(run_time, clean_tables)

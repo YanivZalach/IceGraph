@@ -1,41 +1,11 @@
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Set
 
-from pyspark.sql.types import ArrayType, IntegerType, LongType, MapType, StringType, StructField, StructType
-
 from base_classes.base_file import BaseFile
 from collectors.collect_metadata import MetadataFileRecord
 from collectors.statistics_collector import HiddenStatisticsMetadata, StatisticsCollector
 from constants import TABLE_STATISTICS_COLLECTION_ERROR, FileType
 from icegraph_logger import logger
-
-TABLE_STATISTICS_SCHEMA = ArrayType(
-    StructType(
-        [
-            StructField("snapshot-id", LongType()),
-            StructField("statistics-path", StringType()),
-            StructField("file-size-in-bytes", LongType()),
-            StructField("file-footer-size-in-bytes", LongType()),
-            StructField("key-metadata", StringType()),
-            StructField(
-                "blob-metadata",
-                ArrayType(
-                    StructType(
-                        [
-                            StructField("type", StringType()),
-                            StructField("snapshot-id", LongType()),
-                            StructField("sequence-number", LongType()),
-                            StructField("fields", ArrayType(IntegerType())),
-                            StructField("properties", MapType(StringType(), StringType())),
-                        ]
-                    )
-                ),
-            ),
-        ]
-    )
-)
-
-METADATA_FILE_STATISTICS_SCHEMA = StructType([StructField("statistics", TABLE_STATISTICS_SCHEMA)])
 
 
 @dataclass
@@ -71,17 +41,13 @@ class CollectTableStatistics(StatisticsCollector):
 
     def _collect_statistics_entries(self, metadata_file_to_added_paths: Dict[str, Set[str]]) -> Optional[Dict[str, List[dict]]]:
         try:
-            rows = self._read_metadata_statistics(
-                list(metadata_file_to_added_paths.keys()),
-                METADATA_FILE_STATISTICS_SCHEMA,
-                metadata_file_to_added_paths,
-            ).collect()
+            entries = self._backend.read_table_statistics_entries(metadata_file_to_added_paths)
         except Exception as e:
             logger.error(f"[{self._table_name}] Table statistics read error", exc_info=True)
             self._errors["table_statistics_collection"] = [TABLE_STATISTICS_COLLECTION_ERROR.format(error=e)]
             return None
 
-        return {row.file: row.asDict(recursive=True)[self.STATISTICS_COLUMN] or [] for row in rows}
+        return entries
 
     def _add_table_statistics_file(self, metadata_file: MetadataFileRecord, entry: dict) -> None:
         try:

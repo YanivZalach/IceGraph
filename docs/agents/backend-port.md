@@ -1,0 +1,54 @@
+# Backend port
+
+IceGraph reads Iceberg tables through one backend at a time, chosen by the scheme of
+`ICEGRAPH_BACKEND_URL` (falling back to `SPARK_REMOTE`). Spark Connect (`sc://`) is the only backend
+today. The user configures catalogs and storage credentials on the backend server; IceGraph only gets
+the connection URL.
+
+## Layout
+
+- `backend/backends/__init__.py`: `get_backend()` returns the process-wide backend for the URL.
+- `backend/backends/backend.py`: `IcebergBackend`, the full port. It combines one port per area and
+  adds `name`, `analysis_errors` and `close()`.
+- `backend/backends/ports/`: one abstract port per area, with its result dataclasses and row
+  TypedDicts.
+
+  | Port | Area |
+  |---|---|
+  | `metadata_port.py` | Iceberg table check, metadata log, metadata files, current table metadata |
+  | `snapshots_port.py` | Snapshots in a range, snapshot lookups, snapshot map |
+  | `manifests_port.py` | Manifest lists and manifests, data and delete files |
+  | `statistics_port.py` | Table statistics and partition statistics files |
+  | `partition_files_port.py` | Partition files: spec metadata, manifest pruning input, manifest entries |
+  | `catalog_port.py` | Table list, schema, properties, describe rows |
+
+- `backend/backends/errors.py`: `TableAnalysisError`, the backend-neutral user error.
+- `backend/backends/spark/`: the Spark implementation. Its rules are in the
+  [Spark backend skill](skills/spark-backend/SKILL.md).
+
+## Rules
+
+- Domain code (collectors, extractors, search cutoff, snapshot map, partition files, table list, graph)
+  calls port methods through `TableAction._backend` or `get_backend()`. It never imports a backend
+  library.
+- A port method is one batched stage: everything a request needs from one kind of source in one
+  server round trip where the backend allows it. Inputs are what the stage needs (table name, paths,
+  snapshot ids, cutoffs, limits), never how one backend obtains it.
+- Inputs and outputs are plain Python: `str`, `int`, `bool`, `arrow.Arrow`, lists, dicts and
+  dataclasses. Row-shaped results are lists of dicts whose keys and value types are fixed by the
+  port's TypedDicts, including `bytearray` bounds and metric maps as lists of `{key, value}`.
+- Per-file failures are returned in the result, keyed by file path or snapshot id, so one bad file
+  never fails the whole stage.
+- Routes return 400 for `get_backend().analysis_errors`, which must include `TableAnalysisError` and
+  the backend's own "missing table or unreadable metadata" errors.
+- A backend that cannot provide something reports it the same way an unreadable file is reported,
+  through the existing per-file errors and warnings. IceGraph does not work around a backend's missing
+  capability.
+
+## Adding a backend
+
+1. Add `backend/backends/<name>/` with one implementation class per port and a class combining them
+   with `IcebergBackend`.
+2. Select it in `get_backend()` by URL scheme.
+3. Compare its API output with the Spark backend on format version 1, 2 and 3 tables. Every
+   difference must be explained.

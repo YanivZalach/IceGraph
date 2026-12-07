@@ -1,14 +1,10 @@
-from constants import STANDART_DATE_FORMAT, UNREACHABLE_METADATA_FILE_PATTERN
-from spark_connect import open_spark_connect_session
+from backends import get_backend
 import functools
 import inspect
-import re
 import time
 
 import arrow
 import polars as pl
-from pyspark.errors import AnalysisException, PySparkException
-from pyspark.sql import functions as F
 
 from icegraph_logger import logger
 from extractors.metadata_log_entries_extractor import MetadataLogEntriesExtractor
@@ -46,22 +42,9 @@ def timed(fn):
 
 
 def verify_iceberg_table(table_name: str) -> bool:
-    spark = open_spark_connect_session()
+    get_backend().verify_iceberg_table(table_name)
 
-    try:
-        provider_row = spark.sql(f"DESCRIBE FORMATTED {table_name}").filter(F.col("col_name") == "Provider").first()
-    except PySparkException as error:
-        metadata_file_match = re.search(UNREACHABLE_METADATA_FILE_PATTERN, str(error))
-        if metadata_file_match:
-            raise AnalysisException(
-                f"Table '{table_name}' is unreachable: its current metadata file can't be read: {metadata_file_match.group(1)}"
-            ) from error
-        raise
-
-    if provider_row and (provider_row.data_type or "").lower().strip() == "iceberg":
-        return True
-
-    raise AnalysisException(f"Table '{table_name}' is not an Iceberg table.")
+    return True
 
 
 def to_arrow_utc(timestamp):
@@ -70,27 +53,6 @@ def to_arrow_utc(timestamp):
 
 def epoch_millis_to_arrow_utc(timestamp_ms: int) -> arrow.Arrow:
     return arrow.get(0, tzinfo="UTC").shift(microseconds=timestamp_ms * 1000)
-
-
-def column_to_string_utc(column_name: str):
-    """
-    Converts a timestamp column to a string in UTC format.
-
-    Note: In case of daylight saving time, as the timezone is changed, the timestamp will be converted to UTC and then back to the local time. This can on the hour of the shift cause incorrect results.
-
-    Args:
-        column_name: The name of the column to convert.
-
-    Returns:
-        pyspark.sql.functions.Column: The converted column.
-    """
-    session = open_spark_connect_session()
-    local_tz = session.conf.get("spark.sql.session.timeZone")
-
-    string_column_with_local_tz = F.date_format(F.col(column_name), STANDART_DATE_FORMAT)
-    timestamp_column_at_utc = F.to_utc_timestamp(string_column_with_local_tz, local_tz)
-
-    return F.date_format(timestamp_column_at_utc, STANDART_DATE_FORMAT)
 
 
 @timed

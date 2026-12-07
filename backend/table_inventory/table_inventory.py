@@ -2,7 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Type
 
-from base_classes.spark_table_action import SparkTableAction
+from base_classes.table_action import TableAction
 from base_classes.utils import timed
 from collectors.collect_data_files import CollectDataFiles, DataFileRecord
 from collectors.collect_manifests import CollectManifests, ManifestRecord
@@ -42,7 +42,7 @@ class TableInventoryResult:
     current_table_specs: Dict[str, Any]
 
 
-class TableInventory(SparkTableAction):
+class TableInventory(TableAction):
     def __init__(
         self,
         full_table_name: str,
@@ -107,7 +107,6 @@ class TableInventory(SparkTableAction):
 
     def _find_search_cutoff(self):
         self._search_cutoff = find_search_cutoff(
-            self._spark,
             self._table_name,
             self._start_snapshot_id,
             self._end_snapshot_id,
@@ -210,7 +209,7 @@ class TableInventory(SparkTableAction):
             manifests_collection = CollectManifests(
                 self._table_name,
                 self._snapshots,
-                self._search_cutoff.manifests_to_ignore_df,
+                self._search_cutoff.ignore_manifests_from,
             ).collect()
         finally:
             self._on_stage_end(STAGE_COLLECT_MANIFESTS)

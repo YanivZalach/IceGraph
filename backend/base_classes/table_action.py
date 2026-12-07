@@ -1,12 +1,12 @@
 from abc import ABC
 
-from spark_connect import open_spark_connect_session
+from backends import get_backend
 
 
-class SparkTableAction(ABC):
+class TableAction(ABC):
     def __init__(
         self,
         full_table_name: str,
     ):
-        self._spark = open_spark_connect_session()
+        self._backend = get_backend()
         self._table_name = full_table_name

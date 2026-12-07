@@ -2,10 +2,6 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Set
 
-import pyspark.sql
-from pyspark.sql import functions as F
-from pyspark.sql.types import ArrayType, StringType, StructField, StructType
-
 from base_classes.base_file import BaseFile, HiddenFile
 from base_classes.utils import timed
 from collectors.collect_metadata import MetadataFileRecord
@@ -64,11 +60,8 @@ class StatisticsCollector(Collector, ABC):
         if metadata_file_before_range is None:
             return set()
 
-        statistics_paths_schema = StructType(
-            [StructField(self.STATISTICS_COLUMN, ArrayType(StructType([StructField("statistics-path", StringType())])))]
-        )
         try:
-            rows = self._read_metadata_statistics([metadata_file_before_range], statistics_paths_schema).collect()
+            rows = self._backend.read_statistics_paths(metadata_file_before_range, self.STATISTICS_COLUMN)
         except Exception:
             logger.error(f"[{self._table_name}] Metadata file before range read error for {metadata_file_before_range}", exc_info=True)
             self._errors[f"{self.STATISTICS_KEY}_before_range"] = [
@@ -79,44 +72,7 @@ class StatisticsCollector(Collector, ABC):
         return {entry["statistics-path"] for row in rows for entry in row[self.STATISTICS_COLUMN] or [] if entry["statistics-path"] is not None}
 
     def _find_metadata_file_before_range(self) -> Optional[str]:
-        log_df = self._spark.sql(f"SELECT file, timestamp FROM {self._table_name}.metadata_log_entries")
-        oldest_collected_df = log_df.filter(
-            F.col("file") == F.lit(self._metadata_files[-1].file_path)  # ordered list
-        ).select(F.col("timestamp").alias("oldest_collected_timestamp"))
-        row = (
-            log_df.crossJoin(oldest_collected_df)
-            .filter(F.col("timestamp") < F.col("oldest_collected_timestamp"))
-            .orderBy(F.desc("timestamp"))
-            .select("file")
-            .first()
-        )
-
-        return row.file if row else None
-
-    def _read_metadata_statistics(
-        self,
-        metadata_files: List[str],
-        schema: StructType,
-        metadata_file_to_added_paths: Optional[Dict[str, Set[str]]] = None,
-    ) -> pyspark.sql.DataFrame:
-        statistics_df = None
-        for metadata_file in metadata_files:
-            df = (
-                self._spark.read.schema(schema)
-                .option("multiLine", True)
-                .json(metadata_file)
-                .select(F.lit(metadata_file).alias("file"), self.STATISTICS_COLUMN)
-            )
-            if metadata_file_to_added_paths is not None:
-                added_paths = sorted(metadata_file_to_added_paths[metadata_file])
-                df = df.withColumn(
-                    self.STATISTICS_COLUMN,
-                    F.filter(self.STATISTICS_COLUMN, lambda entry: entry["statistics-path"].isin(added_paths)),
-                )
-
-            statistics_df = df if statistics_df is None else statistics_df.unionByName(df)
-
-        return statistics_df
+        return self._backend.find_metadata_file_before_range(self._table_name, self._metadata_files[-1].file_path)
 
     def _find_added_statistics_entries(self, statistics_paths_to_ignore: Set[str]) -> Dict[str, List[dict]]:
         seen_paths = set(statistics_paths_to_ignore)

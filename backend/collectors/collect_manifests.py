@@ -1,8 +1,7 @@
 from dataclasses import dataclass
 from typing import Dict, List, Optional
 
-import pyspark
-
+from backends.ports.manifests_port import ManifestRow, SnapshotManifestList
 from base_classes.base_file import BaseFile, HiddenFile
 from base_classes.utils import timed
 from collectors.collect_snapshots import SnapshotRecord
@@ -10,7 +9,6 @@ from collectors.collector import Collector, FilesCollection
 from collectors.row_lineage import RowIdAssignment, build_row_id_fields, earliest_assignment_per_value
 from constants import MANIFESTS_LIMIT_ERROR, FileType
 from env import Env
-from extractors.manifests_extractor import ManifestsExtractor
 
 
 @dataclass
@@ -37,29 +35,40 @@ class CollectManifests(Collector):
         self,
         full_table_name: str,
         snapshots: list[SnapshotRecord],
-        manifests_to_ignore_df: pyspark.sql.DataFrame,
+        ignore_manifests_from: Optional[str],
     ):
         super().__init__(full_table_name)
         self._snapshots = snapshots
-        self._manifests_to_ignore_df = manifests_to_ignore_df
+        self._ignore_manifests_from = ignore_manifests_from
 
         self._manifests: List[ManifestRecord] = []
 
     @timed
     def collect(self) -> FilesCollection:
-        manifests_rows = ManifestsExtractor(self._table_name, self._snapshots, self._manifests_to_ignore_df).extract_dataframe().collect()
+        result = self._backend.read_manifests(
+            self._table_name,
+            [SnapshotManifestList(snapshot.snapshot_id, snapshot.timestamp, snapshot.file_path) for snapshot in self._snapshots],
+            self._ignore_manifests_from,
+            Env.MAX_MANIFESTS_TO_COLLECT + 1,
+        )
+        for snapshot in self._snapshots:
+            snapshot.errors.extend(result.snapshot_errors.get(snapshot.snapshot_id, []))
+
+        if result.batch_error is not None:
+            raise result.batch_error
+
+        manifests_rows = result.rows
 
         if len(manifests_rows) > Env.MAX_MANIFESTS_TO_COLLECT:
             raise ValueError(MANIFESTS_LIMIT_ERROR.format(max_manifests_to_collect=Env.MAX_MANIFESTS_TO_COLLECT))
 
         snapshot_timestamps = {snapshot.snapshot_id: snapshot.timestamp for snapshot in self._snapshots}
-        self._manifests = [self._process_manifest_row(manifest_row, snapshot_timestamps) for manifest_row in manifests_rows]
+        self._manifests = [self._process_manifest_row(manifest_dict, snapshot_timestamps) for manifest_dict in manifests_rows]
 
         return FilesCollection(files=self._manifests)
 
     @staticmethod
-    def _process_manifest_row(manifest_row, snapshot_timestamps: Dict[int, str]) -> ManifestRecord:
-        manifest_dict = manifest_row.asDict(recursive=True)
+    def _process_manifest_row(manifest_dict: ManifestRow, snapshot_timestamps: Dict[int, str]) -> ManifestRecord:
         row_id_assignments = earliest_assignment_per_value(
             [
                 RowIdAssignment(entry["snapshot_id"], snapshot_timestamps[entry["snapshot_id"]], entry["first_row_id"])
