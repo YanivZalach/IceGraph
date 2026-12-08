@@ -10,18 +10,20 @@ from backends.spark.spark_backend_base import SparkBackendBase
 
 class SparkSnapshots(SparkBackendBase, SnapshotsPort):
     def list_snapshots(self, table_name: str, start_cutoff: arrow.Arrow, end_cutoff: arrow.Arrow, max_rows: int) -> list[SnapshotRow]:
+        snapshots_df = self._query_snapshots_df(table_name, start_cutoff, end_cutoff).limit(max_rows)
+
+        return [row.asDict(recursive=True) for row in snapshots_df.collect()]
+
+    def _query_snapshots_df(self, table_name: str, start_cutoff: arrow.Arrow, end_cutoff: arrow.Arrow) -> DataFrame:
         spark = self._spark()
 
-        snapshots_df = (
+        return (
             spark.sql(f"SELECT * FROM {table_name}.snapshots ORDER BY committed_at DESC")
             .filter(F.col("committed_at") >= F.lit(str(start_cutoff)))
             .filter(F.col("committed_at") <= F.lit(str(end_cutoff)))
             .withColumn("committed_at", column_to_string_utc(spark, "committed_at"))
             .select("manifest_list", "snapshot_id", "committed_at", "parent_id", "operation", "summary")
-            .limit(max_rows)
         )
-
-        return [row.asDict(recursive=True) for row in snapshots_df.collect()]
 
     def find_snapshot(self, table_name: str, snapshot_id: int) -> Optional[SnapshotLookup]:
         spark = self._spark()

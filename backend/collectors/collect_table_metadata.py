@@ -2,7 +2,7 @@ import json
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from backends import get_backend
+from backends.backend_provider import get_backend
 from backends.ports.metadata_port import TableMetadataRead
 from base_classes.utils import collect_graph_metadata_file, format_snapshot_summary, timed
 from collectors.collect_partition_statistics import CollectPartitionStatistics, PartitionStatisticsFileRecord

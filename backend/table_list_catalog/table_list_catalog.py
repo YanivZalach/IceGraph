@@ -3,7 +3,7 @@ from dataclasses import dataclass
 
 import arrow
 
-from backends import get_backend
+from backends.backend_provider import get_backend
 from base_classes.utils import timed
 from env import Env
 from metrics import table_list_cache_reads_total

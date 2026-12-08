@@ -32,7 +32,7 @@ removes compared with `master`.
 Build one DataFrame per stage and run one action on it:
 
 - Build a lazy DataFrame per file, combine them with `unionByName`, then collect once. See
-  `backends/spark/spark_data_files_read.py` and `backends/spark/spark_metadata.py`
+  `backends/spark/spark_data_files.py` and `backends/spark/spark_metadata.py`
 - Never run an action inside a loop over snapshots, manifests, or files
 - Per-file analysis calls, such as reading `df.schema` of each manifest to adapt to its fields, are
   allowed only when the file's schema decides the plan. They still count as round trips; say so

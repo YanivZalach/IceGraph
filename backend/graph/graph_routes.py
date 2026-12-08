@@ -1,6 +1,6 @@
 import traceback
 
-from backends import backend_analysis_errors, get_backend
+from backends.backend_provider import backend_analysis_errors, get_backend
 from flask import Blueprint, jsonify, request
 
 from base_classes.utils import verify_iceberg_table

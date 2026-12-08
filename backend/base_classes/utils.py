@@ -1,4 +1,4 @@
-from backends import get_backend
+from backends.backend_provider import get_backend
 import functools
 import inspect
 import time

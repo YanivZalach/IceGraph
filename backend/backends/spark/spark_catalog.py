@@ -1,19 +1,29 @@
 from contextlib import suppress
+from dataclasses import dataclass
 from typing import Any
 
 from pyspark.errors import PySparkException
 from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
 
-from backends.ports.catalog_port import CatalogPort, TableDescription
+from backends.ports.catalog_port import CatalogPort, DescriptionRow, DescriptionSection, TableDescription
 from backends.spark.spark_backend_base import SparkBackendBase
 from backends.spark.spark_catalog_types import convert_type
-from backends.spark.spark_describe import parse_describe_formatted
 from env import Env
 from icegraph_logger import logger
 
 ICEBERG_SPARK_CATALOG_CLASS = "org.apache.iceberg.spark.SparkCatalog"
 FALLBACK_DEFAULT_CATALOG = "spark_catalog"
+SECTION_TITLE_PREFIX = "#"
+SKIPPED_DESCRIBE_ROW_NAMES = {"", "# col_name"}
+TABLE_PROPERTIES_ROW_NAME = "Table Properties"
+PARTITION_SECTION_TITLES = {"Partition Information", "Partitioning"}
+
+
+@dataclass(frozen=True)
+class DescribeFormattedResult:
+    column_rows: list[DescriptionRow]
+    sections: list[DescriptionSection]
 
 
 class SparkCatalog(SparkBackendBase, CatalogPort):
@@ -34,9 +44,40 @@ class SparkCatalog(SparkBackendBase, CatalogPort):
         return {row.key: row.value for row in self._spark().sql(f"SHOW TBLPROPERTIES {table_name}").collect()}
 
     def describe_table(self, table_name: str, include_properties: bool) -> TableDescription:
-        rows = self._spark().sql(f"DESCRIBE FORMATTED {table_name}").collect()
+        describe_result = self._collect_describe(table_name, skip_table_properties=not include_properties)
+        sections = describe_result.sections
+        partition_rows = self._extract_partition_rows(sections)
 
-        return parse_describe_formatted(rows, include_properties)
+        return TableDescription(column_rows=describe_result.column_rows, partition_rows=partition_rows, sections=sections)
+
+    def _collect_describe(self, table_name: str, skip_table_properties: bool) -> DescribeFormattedResult:
+        column_rows: list[DescriptionRow] = []
+        sections: list[DescriptionSection] = []
+        current_rows = column_rows
+
+        for row in self._spark().sql(f"DESCRIBE FORMATTED {table_name}").collect():
+            name = row.col_name or ""
+            if name in SKIPPED_DESCRIBE_ROW_NAMES or (skip_table_properties and name == TABLE_PROPERTIES_ROW_NAME):
+                continue
+
+            if name.startswith(SECTION_TITLE_PREFIX):
+                current_rows = []
+                sections.append({"title": name.removeprefix(SECTION_TITLE_PREFIX).strip(), "rows": current_rows})
+            else:
+                current_rows.append({"name": name, "value": row.data_type or "", "comment": row.comment or ""})
+
+        return DescribeFormattedResult(column_rows=column_rows, sections=sections)
+
+    @staticmethod
+    def _extract_partition_rows(sections: list[DescriptionSection]) -> list[DescriptionRow]:
+        partition_rows: list[DescriptionRow] = []
+        for section in sections:
+            if section["title"] in PARTITION_SECTION_TITLES:
+                partition_rows = section["rows"]
+                sections.remove(section)
+                break
+
+        return partition_rows
 
     def _get_default_catalog(self) -> str:
         with suppress(Exception):
@@ -50,12 +91,16 @@ class SparkCatalog(SparkBackendBase, CatalogPort):
 
         return None
 
+    @staticmethod
+    def _is_iceberg_spark_catalog(full_catalog_name: str | None) -> bool:
+        return full_catalog_name == ICEBERG_SPARK_CATALOG_CLASS
+
     def _filter_catalogs_to_include(self, catalogs: list[str]) -> list[str]:
         catalogs_to_include = []
         for catalog in catalogs:
             catalog_config_value = self._get_catalog_config_value(catalog)
 
-            if Env.INCLUDE_NONE_ICEBERG_CATALOGS or catalog_config_value == ICEBERG_SPARK_CATALOG_CLASS:
+            if Env.INCLUDE_NONE_ICEBERG_CATALOGS or self._is_iceberg_spark_catalog(catalog_config_value):
                 catalogs_to_include.append(catalog)
 
         return catalogs_to_include

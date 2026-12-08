@@ -1,6 +1,6 @@
 from typing import Any, Callable, Optional
 
-from backends import get_backend
+from backends.backend_provider import get_backend
 from base_classes.utils import timed
 from collectors.collect_snapshots import SnapshotRecord
 from env import Env

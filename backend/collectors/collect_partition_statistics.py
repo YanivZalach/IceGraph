@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from pathlib import PurePosixPath
 from typing import Any, Dict, List, Optional
 
-from backends.ports.statistics_port import PartitionStatisticsSource
+from backends.ports.statistics_port import PartitionStatisticsRow, PartitionStatisticsSource
 from base_classes.base_file import BaseFile
 from collectors.collect_metadata import MetadataFileRecord
 from collectors.statistics_collector import HiddenStatisticsMetadata, StatisticsCollector
@@ -62,6 +62,7 @@ class CollectPartitionStatistics(StatisticsCollector):
     def collect_file(self, metadata_path: str, entry: dict, include_samples: bool = True) -> PartitionStatisticsFileRecord:
         statistics_file = self._parse_statistics_entry(metadata_path, entry)
         self._collect_partition_summaries({statistics_file.file_path: statistics_file}, include_samples)
+
         return statistics_file
 
     def _build_statistics_files(self, metadata_file_to_added_entries: Dict[str, List[dict]]) -> Dict[str, PartitionStatisticsFileRecord]:
@@ -106,22 +107,25 @@ class CollectPartitionStatistics(StatisticsCollector):
             return
 
         for statistics_row in result.rows:
-            statistics_file = statistics_files[statistics_row["file_path"]]
-            try:
-                statistics_file.partitions_count = int(statistics_row["summary"]["partitions_count"])
-                statistics_file.partitions_with_deletes = statistics_row["summary"]["partitions_with_deletes"]
-                statistics_file.partition_distribution = {
-                    metric: value for metric, value in (statistics_row["summary"]["partition_distribution"] or {}).items() if value is not None
-                }
-                sampled_partitions = sorted(
-                    statistics_row.get("sampled_partitions", []),
-                    key=lambda partition: partition["last_updated_at"] if partition.get("last_updated_at") is not None else float("-inf"),
-                    reverse=True,
-                )
-                statistics_file.sampled_partitions = [self._parse_partition_row(partition) for partition in sampled_partitions]
-            except Exception as e:
-                logger.error(f"[{self._table_name}] Partition statistics file parse error for {statistics_file.file_path}", exc_info=True)
-                statistics_file.errors.append(str(e))
+            self._fill_statistics_file(statistics_files[statistics_row["file_path"]], statistics_row)
+
+    def _fill_statistics_file(self, statistics_file: PartitionStatisticsFileRecord, statistics_row: PartitionStatisticsRow) -> None:
+        try:
+            statistics_file.partitions_count = int(statistics_row["summary"]["partitions_count"])
+            statistics_file.partitions_with_deletes = statistics_row["summary"]["partitions_with_deletes"]
+            statistics_file.partition_distribution = {
+                metric: value for metric, value in (statistics_row["summary"]["partition_distribution"] or {}).items() if value is not None
+            }
+            sampled_partitions = sorted(
+                statistics_row.get("sampled_partitions", []),
+                key=lambda partition: partition["last_updated_at"] if partition.get("last_updated_at") is not None else float("-inf"),
+                reverse=True,
+            )
+            statistics_file.sampled_partitions = [self._parse_partition_row(partition) for partition in sampled_partitions]
+
+        except Exception as e:
+            logger.error(f"[{self._table_name}] Partition statistics file parse error for {statistics_file.file_path}", exc_info=True)
+            statistics_file.errors.append(str(e))
 
     @staticmethod
     def _file_format(file_path: str) -> str:

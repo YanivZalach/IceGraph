@@ -4,7 +4,7 @@ from typing import Dict, List, NamedTuple, Optional
 import arrow
 import polars as pl
 
-from backends import get_backend
+from backends.backend_provider import get_backend
 from constants import SNAPSHOT_METADATA_WINDOW_WARNING
 from icegraph_logger import logger
 from extractors.metadata_log_entries_extractor import MetadataLogEntriesExtractor

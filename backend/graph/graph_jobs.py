@@ -2,7 +2,7 @@ import re
 import secrets
 import threading
 import traceback
-from backends import backend_analysis_errors, get_backend
+from backends.backend_provider import backend_analysis_errors, get_backend
 from concurrent.futures import ThreadPoolExecutor
 
 from flask import copy_current_request_context

@@ -1,5 +1,6 @@
 import re
 from concurrent.futures import ThreadPoolExecutor
+from itertools import repeat
 from typing import Optional
 
 from arrow import Arrow
@@ -18,7 +19,7 @@ from backends.ports.metadata_port import (
     SnapshotRowLineageEntry,
     TableMetadataRead,
 )
-from backends.spark.common import column_to_string_utc, read_isolated
+from backends.spark.common import IsolatedRead, column_to_string_utc, read_isolated
 from backends.spark.spark_backend_base import SparkBackendBase
 from backends.spark.spark_metadata_files import get_metadata_row_slim_df_from_path, with_pointed_statistics
 from constants import UNREACHABLE_METADATA_FILE_PATTERN
@@ -105,40 +106,36 @@ class SparkMetadata(SparkBackendBase, MetadataPort):
         return [MetadataLogListing(file=row.file, timestamp=row.metadata_timestamp) for row in metadata_df.collect()]
 
     def read_metadata_files(self, table_name: str, timestamp_by_file: dict[str, str]) -> MetadataFilesRead:
-        spark = self._spark()
         files = list(timestamp_by_file.keys())
+        timestamps = list(timestamp_by_file.values())
 
         with ThreadPoolExecutor(max_workers=METADATA_READ_WORKERS) as executor:
-            reads = list(
-                executor.map(
-                    lambda file: read_isolated(
-                        table_name,
-                        file,
-                        lambda: (
-                            get_metadata_row_slim_df_from_path(spark, file)
-                            .withColumn("metadata_timestamp", F.lit(timestamp_by_file[file]))
-                            .withColumn("file", F.lit(file))
-                        ),
-                    ),
-                    files,
-                )
-            )
+            reads = list(executor.map(self._read_metadata_file, repeat(table_name), files, timestamps))
 
-        errors: dict[str, str] = {}
-        metadata_files_df: Optional[DataFrame] = None
-        for file, read in zip(files, reads):
-            if read.data is None:
-                errors[file] = read.error or ""
-                continue
-
-            metadata_files_df = read.data if metadata_files_df is None else metadata_files_df.unionByName(read.data, allowMissingColumns=True)
-
+        errors = {file: read.error or "" for file, read in zip(files, reads) if read.data is None}
+        metadata_files_df = self._build_metadata_files_df([read.data for read in reads if read.data is not None])
         if metadata_files_df is None:
             return MetadataFilesRead(rows=[], errors=errors)
 
         rows = [row.asDict(recursive=True) for row in with_pointed_statistics(metadata_files_df).collect()]
 
         return MetadataFilesRead(rows=rows, errors=errors)
+
+    def _read_metadata_file(self, table_name: str, file: str, timestamp: str) -> IsolatedRead:
+        return read_isolated(table_name, file, lambda: self._metadata_file_df(file, timestamp))
+
+    def _metadata_file_df(self, file: str, timestamp: str) -> DataFrame:
+        return (
+            get_metadata_row_slim_df_from_path(self._spark(), file).withColumn("metadata_timestamp", F.lit(timestamp)).withColumn("file", F.lit(file))
+        )
+
+    @staticmethod
+    def _build_metadata_files_df(metadata_dfs: list[DataFrame]) -> Optional[DataFrame]:
+        metadata_files_df = None
+        for df in metadata_dfs:
+            metadata_files_df = df if metadata_files_df is None else metadata_files_df.unionByName(df, allowMissingColumns=True)
+
+        return metadata_files_df
 
     def read_table_metadata(self, table_name: str, metadata_path: str) -> TableMetadataRead:
         metadata_without_logs = F.map_filter("metadata", lambda key, value: ~key.isin(METADATA_LOG_FIELDS))

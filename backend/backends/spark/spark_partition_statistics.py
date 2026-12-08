@@ -6,28 +6,33 @@ from pyspark.sql.types import StructType
 
 
 def summarize_partition_statistics(partition_statistics_df: DataFrame, columns: List[str]) -> DataFrame:
-    if "position_delete_file_count" not in columns:
-        partition_statistics_df = partition_statistics_df.withColumn("position_delete_file_count", F.lit(0))
-    if "equality_delete_file_count" not in columns:
-        partition_statistics_df = partition_statistics_df.withColumn("equality_delete_file_count", F.lit(0))
-    if "dv_count" not in columns:
-        partition_statistics_df = partition_statistics_df.withColumn("dv_count", F.lit(0))
+    partition_statistics_df = _add_missing_delete_columns(partition_statistics_df, columns)
 
-    partitions_with_deletes = F.count(
+    return partition_statistics_df.agg(
+        F.struct(
+            F.count("*").alias("partitions_count"),
+            _partitions_with_deletes().alias("partitions_with_deletes"),
+            _partition_distribution().alias("partition_distribution"),
+        ).alias("summary")
+    )
+
+
+def _add_missing_delete_columns(partition_statistics_df: DataFrame, columns: List[str]) -> DataFrame:
+    for column in ["position_delete_file_count", "equality_delete_file_count", "dv_count"]:
+        if column not in columns:
+            partition_statistics_df = partition_statistics_df.withColumn(column, F.lit(0))
+
+    return partition_statistics_df
+
+
+def _partitions_with_deletes() -> Column:
+    return F.count(
         F.when(
             (F.coalesce(F.col("position_delete_file_count"), F.lit(0)) > 0)
             | (F.coalesce(F.col("equality_delete_file_count"), F.lit(0)) > 0)
             | (F.coalesce(F.col("dv_count"), F.lit(0)) > 0),
             1,
         )
-    )
-
-    return partition_statistics_df.agg(
-        F.struct(
-            F.count("*").alias("partitions_count"),
-            partitions_with_deletes.alias("partitions_with_deletes"),
-            _partition_distribution().alias("partition_distribution"),
-        ).alias("summary")
     )
 
 
