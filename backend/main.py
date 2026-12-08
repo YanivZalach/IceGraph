@@ -2,7 +2,7 @@ import os
 import sys
 import threading
 import traceback
-from backends import backend_analysis_errors, close_backend, get_backend, validate_backend_settings
+from backends.backend_provider import backend_analysis_errors, close_backend, get_backend, validate_backend_settings
 from pathlib import Path
 
 from flask import Flask, Response, jsonify, request, send_from_directory

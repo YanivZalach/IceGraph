@@ -1,6 +1,6 @@
 from typing import Any, Dict, Optional
 
-from backends import get_backend
+from backends.backend_provider import get_backend
 from base_classes.utils import timed, to_arrow_utc
 
 

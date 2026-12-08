@@ -1,6 +1,6 @@
 from abc import ABC
 
-from backends import get_backend
+from backends.backend_provider import get_backend
 
 
 class TableAction(ABC):

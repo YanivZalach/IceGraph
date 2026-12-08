@@ -7,7 +7,7 @@ storage credentials on the backend server; IceGraph only gets the connection set
 
 ## Layout
 
-- `backend/backends/__init__.py`: `validate_backend_settings()`, run at startup, checks that exactly one
+- `backend/backends/backend_provider.py`: `validate_backend_settings()`, run at startup, checks that exactly one
   backend is configured, and `get_backend()` returns the process-wide backend for that setting.
 - `backend/backends/backend.py`: `IcebergBackend`, the full port. It combines one port per area and
   adds `name`, `analysis_errors` and `close()`.
