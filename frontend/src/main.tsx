@@ -5,6 +5,7 @@ import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { env } from "./shared/lib/env";
 import { parseSearch, stringifySearch } from "./shared/lib/searchParams";
 import { routeTree } from "./routeTree.gen";
+import PageLoader from "./components/PageLoader";
 import "./index.css";
 
 const router = createRouter({
@@ -13,7 +14,42 @@ const router = createRouter({
   parseSearch,
   stringifySearch,
   defaultNotFoundComponent: () => null,
+  defaultPreload: "intent",
+  defaultPendingComponent: PageLoader,
+  defaultPendingMs: 150,
+  defaultPendingMinMs: 200,
 });
+
+const tableRouteIds = [
+  "/table",
+  "/table/timeline",
+  "/table/metadata",
+  "/table/filetree",
+  "/table/graph",
+] as const;
+
+// Fetch the table views' code in the background so their first open does not wait for it.
+const preloadTableRoutes = (): void => {
+  for (const routeId of tableRouteIds) {
+    void router.loadRouteChunk(router.routesById[routeId]);
+  }
+};
+
+const runWhenIdle = (callback: () => void): void => {
+  if (typeof window.requestIdleCallback === "function") {
+    window.requestIdleCallback(callback);
+  } else {
+    setTimeout(callback, 1000);
+  }
+};
+
+// In development the unbundled modules would compete with the page's own requests.
+if (import.meta.env.PROD) {
+  const unsubscribeFirstRender = router.subscribe("onRendered", () => {
+    unsubscribeFirstRender();
+    runWhenIdle(preloadTableRoutes);
+  });
+}
 
 const queryClient = new QueryClient({
   defaultOptions: {
