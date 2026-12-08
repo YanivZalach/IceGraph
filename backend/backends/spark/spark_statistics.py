@@ -103,11 +103,10 @@ class SparkStatistics(SparkBackendBase, StatisticsPort):
         max_sample_rows: int,
         result: PartitionStatisticsReadResult,
     ) -> DataFrame:
-        spark = self._spark()
         summaries_df = None
         samples_df = None
         for source in sources:
-            isolated = read_isolated(table_name, source.file_path, lambda: spark.read.format(source.file_format).load(source.file_path))
+            isolated = read_isolated(table_name, source.file_path, lambda: self._read_partition_statistics_file(source))
             if isolated.data is None:
                 result.file_errors[source.file_path] = isolated.error
                 continue
@@ -120,7 +119,10 @@ class SparkStatistics(SparkBackendBase, StatisticsPort):
                 sample_df = sample_partitions(source_df, columns, max_sample_rows).withColumn("file_path", F.lit(source.file_path))
                 samples_df = sample_df if samples_df is None else samples_df.unionByName(sample_df, allowMissingColumns=True)
 
-        return join_statistics(spark, summaries_df, samples_df, include_samples)
+        return join_statistics(self._spark(), summaries_df, samples_df, include_samples)
+
+    def _read_partition_statistics_file(self, source: PartitionStatisticsSource) -> DataFrame:
+        return self._spark().read.format(source.file_format).load(source.file_path)
 
     def _read_metadata_statistics(
         self,
@@ -131,20 +133,23 @@ class SparkStatistics(SparkBackendBase, StatisticsPort):
     ) -> DataFrame:
         statistics_df = None
         for metadata_file in metadata_files:
-            df = (
-                self._spark()
-                .read.schema(schema)
-                .option("multiLine", True)
-                .json(metadata_file)
-                .select(F.lit(metadata_file).alias("file"), statistics_column)
-            )
+            df = self._read_metadata_file_statistics(metadata_file, statistics_column, schema)
             if metadata_file_to_added_paths is not None:
-                added_paths = sorted(metadata_file_to_added_paths[metadata_file])
-                df = df.withColumn(
-                    statistics_column,
-                    F.filter(statistics_column, lambda entry: entry["statistics-path"].isin(added_paths)),
-                )
+                df = self._keep_added_paths(df, statistics_column, sorted(metadata_file_to_added_paths[metadata_file]))
 
             statistics_df = df if statistics_df is None else statistics_df.unionByName(df)
 
         return statistics_df
+
+    def _read_metadata_file_statistics(self, metadata_file: str, statistics_column: str, schema: StructType) -> DataFrame:
+        return (
+            self._spark()
+            .read.schema(schema)
+            .option("multiLine", True)
+            .json(metadata_file)
+            .select(F.lit(metadata_file).alias("file"), statistics_column)
+        )
+
+    @staticmethod
+    def _keep_added_paths(df: DataFrame, statistics_column: str, added_paths: List[str]) -> DataFrame:
+        return df.withColumn(statistics_column, F.filter(statistics_column, lambda entry: entry["statistics-path"].isin(added_paths)))
