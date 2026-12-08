@@ -8,13 +8,8 @@ load_dotenv()
 class Env:
     """Application settings loaded from environment variables."""
 
-<<<<<<< HEAD
     # Spark Connect URL of the Spark backend, such as sc://host:15002. Set this or DUCKDB_REMOTE, not both.
-    SPARK_REMOTE: str = os.getenv("SPARK_REMOTE", "")
-=======
-    # Spark Connect URL of the Spark backend, such as sc://host:15002. Exactly one backend must be configured.
     SPARK_REMOTE: str = os.getenv("SPARK_REMOTE", "").strip()
->>>>>>> backend-port-layer
 
     # Quack URL of the DuckDB server for the DuckDB backend, such as quack:host:9494. Set this or SPARK_REMOTE, not both.
     DUCKDB_REMOTE: str = os.getenv("DUCKDB_REMOTE", "").strip()
