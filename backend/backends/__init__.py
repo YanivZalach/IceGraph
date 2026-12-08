@@ -3,18 +3,20 @@ import functools
 from backends.backend import IcebergBackend
 from env import Env
 
-SPARK_CONNECT_SCHEME = "sc://"
+NO_BACKEND_ERROR = "No backend is configured. Set SPARK_REMOTE to a Spark Connect URL."
+
+
+def validate_backend_settings() -> None:
+    if not Env.SPARK_REMOTE:
+        raise RuntimeError(NO_BACKEND_ERROR)
 
 
 @functools.cache
 def get_backend() -> IcebergBackend:
-    backend_url = Env.BACKEND_URL
-    if backend_url.startswith(SPARK_CONNECT_SCHEME):
-        from backends.spark.spark_backend import SparkBackend
+    validate_backend_settings()
+    from backends.spark.spark_backend import SparkBackend
 
-        return SparkBackend(backend_url)
-
-    raise RuntimeError(f"Unsupported backend URL '{backend_url}'. Set ICEGRAPH_BACKEND_URL to a Spark Connect URL (sc://).")
+    return SparkBackend(Env.SPARK_REMOTE)
 
 
 def backend_analysis_errors() -> tuple[type[Exception], ...]:

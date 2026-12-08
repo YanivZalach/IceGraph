@@ -36,7 +36,7 @@ The easiest way to run IceGraph is via [DockerHub](https://hub.docker.com/r/yani
 ### Spark connect 3.5.4
 
 ```bash
-docker run -e ICEGRAPH_BACKEND_URL=sc://<spark-connect-ip>:15002 -p 5050:5050 yanivzalach/icegraph:latest
+docker run -e SPARK_REMOTE=sc://<spark-connect-ip>:15002 -p 5050:5050 yanivzalach/icegraph:latest
 ```
 
 ### Other Spark Connect versions
@@ -48,7 +48,7 @@ docker build -t icegraph .
 
 Then run with the same command:
 ```bash
-docker run -e ICEGRAPH_BACKEND_URL=sc://<spark-connect-ip>:15002 -p 5050:5050 icegraph
+docker run -e SPARK_REMOTE=sc://<spark-connect-ip>:15002 -p 5050:5050 icegraph
 ```
 
 ### Deploying Multiple Pods
@@ -81,7 +81,7 @@ IceGraph can show an **Ask AI** button on the snapshot selection page and the ta
 The `AI_*` settings, their defaults, and their descriptions are in the [`Env` class](backend/env.py). How the assistant works is described in [`docs/ai-assistant.md`](docs/ai-assistant.md).
 
 ```bash
-docker run -e ICEGRAPH_BACKEND_URL=sc://<spark-connect-ip>:15002 \
+docker run -e SPARK_REMOTE=sc://<spark-connect-ip>:15002 \
   -e AI_API_BASE_URL=https://api.openai.com/v1 -e AI_MODEL=<model> -e AI_API_KEY=<key> \
   -p 5050:5050 yanivzalach/icegraph:latest
 ```
@@ -127,10 +127,8 @@ pnpm install
 We will create an `.env` file in the root of the backend directory:
 
 ```bash
-ICEGRAPH_BACKEND_URL=sc://localhost:15002 # Our local testing spark, If you use docker, change it to your ip.
+SPARK_REMOTE=sc://localhost:15002 # Our local testing spark, If you use docker, change it to your ip.
 ```
-
-`ICEGRAPH_BACKEND_URL` is the backend connection URL. A Spark Connect URL (`sc://`) selects Spark. `SPARK_REMOTE` is still accepted when `ICEGRAPH_BACKEND_URL` is not set.
 
 The supported environment variables, their defaults, and their descriptions are defined in the [`Env` class](backend/env.py).
 

@@ -1,13 +1,14 @@
 # Backend port
 
-IceGraph reads Iceberg tables through one backend at a time, chosen by the scheme of
-`ICEGRAPH_BACKEND_URL` (falling back to `SPARK_REMOTE`). Spark Connect (`sc://`) is the only backend
-today. The user configures catalogs and storage credentials on the backend server; IceGraph only gets
-the connection URL.
+IceGraph reads Iceberg tables through one backend at a time. Each backend has its own connection
+setting in `backend/env.py`, and exactly one of them must be set; IceGraph refuses to start
+otherwise. Spark Connect (`SPARK_REMOTE`) is the only backend today. The user configures catalogs and
+storage credentials on the backend server; IceGraph only gets the connection settings.
 
 ## Layout
 
-- `backend/backends/__init__.py`: `get_backend()` returns the process-wide backend for the URL.
+- `backend/backends/__init__.py`: `validate_backend_settings()`, run at startup, checks that exactly one
+  backend is configured, and `get_backend()` returns the process-wide backend for that setting.
 - `backend/backends/backend.py`: `IcebergBackend`, the full port. It combines one port per area and
   adds `name`, `analysis_errors` and `close()`.
 - `backend/backends/ports/`: one abstract port per area, with its result dataclasses and row
@@ -49,6 +50,7 @@ the connection URL.
 
 1. Add `backend/backends/<name>/` with one implementation class per port and a class combining them
    with `IcebergBackend`.
-2. Select it in `get_backend()` by URL scheme.
+2. Add its connection settings to `backend/env.py`, and include it in `validate_backend_settings()` and
+   `get_backend()`.
 3. Compare its API output with the Spark backend on format version 1, 2 and 3 tables. Every
    difference must be explained.
