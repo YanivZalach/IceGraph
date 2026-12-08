@@ -1,8 +1,7 @@
-import { lazy } from "react";
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, lazyRouteComponent } from "@tanstack/react-router";
 import { tableSearchSchema } from "../../shared/lib/searchParams";
 
 export const Route = createFileRoute("/table")({
   validateSearch: tableSearchSchema,
-  component: lazy(() => import("../../pages/TableLayout")),
+  component: lazyRouteComponent(() => import("../../pages/TableLayout")),
 });
