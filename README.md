@@ -36,7 +36,7 @@ The easiest way to run IceGraph is via [DockerHub](https://hub.docker.com/r/yani
 ### Spark connect 3.5.4
 
 ```bash
-docker run -e ICEGRAPH_BACKEND_URL=sc://<spark-connect-ip>:15002 -p 5050:5050 yanivzalach/icegraph:latest
+docker run -e SPARK_REMOTE=sc://<spark-connect-ip>:15002 -p 5050:5050 yanivzalach/icegraph:latest
 ```
 
 ### DuckDB (Quack)
@@ -44,10 +44,10 @@ docker run -e ICEGRAPH_BACKEND_URL=sc://<spark-connect-ip>:15002 -p 5050:5050 ya
 Point IceGraph at a DuckDB 2.x server started with `quack_serve`. The server loads the `iceberg`, `httpfs` and `avro` extensions, attaches your Iceberg REST catalog(s) and holds the storage secrets. IceGraph needs no catalog or storage config.
 
 ```bash
-docker run -e 'ICEGRAPH_BACKEND_URL=quack:<duckdb-server-ip>:9494?token=<token>&disable_ssl=true' -p 5050:5050 yanivzalach/icegraph:latest
+docker run -e DUCKDB_REMOTE=quack:<duckdb-server-ip>:9494 -e DUCKDB_TOKEN=<token> -e DUCKDB_DISABLE_SSL=true -p 5050:5050 yanivzalach/icegraph:latest
 ```
 
-Drop `disable_ssl=true` when the server uses TLS. Quack is new in DuckDB, so bind the server to localhost or put TLS in front of it, and attach the catalogs read-only. A working server setup is in [Docker_Spark_Connect_Iceberg](https://github.com/YanivZalach/Docker_Spark_Connect_Iceberg).
+Leave out `DUCKDB_DISABLE_SSL` when the server uses TLS. Quack is new in DuckDB, so bind the server to localhost or put TLS in front of it, and attach the catalogs read-only. A working server setup is in [Docker_Spark_Connect_Iceberg](https://github.com/YanivZalach/Docker_Spark_Connect_Iceberg).
 
 Differences on DuckDB:
 
@@ -65,7 +65,7 @@ docker build -t icegraph .
 
 Then run with the same command:
 ```bash
-docker run -e ICEGRAPH_BACKEND_URL=sc://<spark-connect-ip>:15002 -p 5050:5050 icegraph
+docker run -e SPARK_REMOTE=sc://<spark-connect-ip>:15002 -p 5050:5050 icegraph
 ```
 
 ### Deploying Multiple Pods
@@ -98,7 +98,7 @@ IceGraph can show an **Ask AI** button on the snapshot selection page and the ta
 The `AI_*` settings, their defaults, and their descriptions are in the [`Env` class](backend/env.py). How the assistant works is described in [`docs/ai-assistant.md`](docs/ai-assistant.md).
 
 ```bash
-docker run -e ICEGRAPH_BACKEND_URL=sc://<spark-connect-ip>:15002 \
+docker run -e SPARK_REMOTE=sc://<spark-connect-ip>:15002 \
   -e AI_API_BASE_URL=https://api.openai.com/v1 -e AI_MODEL=<model> -e AI_API_KEY=<key> \
   -p 5050:5050 yanivzalach/icegraph:latest
 ```
@@ -144,14 +144,18 @@ pnpm install
 We will create an `.env` file in the root of the backend directory:
 
 ```bash
-ICEGRAPH_BACKEND_URL=sc://localhost:15002 # Our local testing spark, If you use docker, change it to your ip.
+SPARK_REMOTE=sc://localhost:15002 # Our local testing spark, If you use docker, change it to your ip.
 ```
+
+Or, for a local DuckDB Quack server instead of Spark:
 
 ```bash
-ICEGRAPH_BACKEND_URL=quack:localhost:9494?token=<token>&disable_ssl=true # Alternative: a local DuckDB Quack server.
+DUCKDB_REMOTE=quack:localhost:9494
+DUCKDB_TOKEN=<token>
+DUCKDB_DISABLE_SSL=true
 ```
 
-`ICEGRAPH_BACKEND_URL` is the backend connection URL. A Spark Connect URL (`sc://`) selects Spark, and a Quack URL (`quack:`) selects DuckDB. `SPARK_REMOTE` is still accepted when `ICEGRAPH_BACKEND_URL` is not set.
+Set either `SPARK_REMOTE` or `DUCKDB_REMOTE`, not both. IceGraph refuses to start when neither or both are set.
 
 The supported environment variables, their defaults, and their descriptions are defined in the [`Env` class](backend/env.py).
 

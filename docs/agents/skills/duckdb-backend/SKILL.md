@@ -6,7 +6,7 @@ description: How to write DuckDB code in the IceGraph backend. Covers the Quack 
 # DuckDB in the IceGraph backend
 
 IceGraph reaches a DuckDB 2.x server through DuckDB's Quack client-server protocol
-(`ICEGRAPH_BACKEND_URL=quack:host:port?token=<token>&disable_ssl=true`). The server owns the Iceberg
+(`DUCKDB_REMOTE=quack:host:port`, with `DUCKDB_TOKEN` and `DUCKDB_DISABLE_SSL`). The server owns the Iceberg
 extension, the attached REST catalog(s) and the storage secrets. IceGraph only loads the `quack`
 extension (pre-installed in the Docker image) and sends SQL, so every query runs on the server.
 
@@ -75,7 +75,7 @@ The user's rule: support DuckDB wherever it can, and never add an ability it lac
 port method on both backends with the same inputs, on format version 1, 2 and 3 tables, including error
 paths such as a missing file:
 
-- `SparkBackend("sc://localhost:15002")` and `DuckDbBackend("quack:localhost:9494?token=<token>&disable_ssl=true")`
+- `SparkBackend("sc://localhost:15002")` and `DuckDbBackend("quack:localhost:9494", "<token>", True)`
 - Compare results with `==`. Every difference must be explained (for example ORC statistics files, or
   engine exception messages).
 - Do not start the Flask server for this, and never modify tables.

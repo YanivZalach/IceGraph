@@ -2,7 +2,7 @@ from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 from typing import Any, Callable
 
-from backends.duckdb.connection import QuackConnectionPool
+from backends.duckdb.connection import QuackConnectionPool, QuackTarget
 from icegraph_logger import logger
 
 FILE_PROBE_WORKERS = 8
@@ -15,8 +15,8 @@ class FileProbeResult:
 
 
 class DuckDbBackendBase:
-    def __init__(self, backend_url: str):
-        self._connections = QuackConnectionPool(backend_url)
+    def __init__(self, remote: str, token: str = "", disable_ssl: bool = False):
+        self._connections = QuackConnectionPool(QuackTarget(uri=remote, token=token, disable_ssl=disable_ssl))
 
     def _query(self, sql: str) -> list[dict[str, Any]]:
         with self._connections.connection() as connection:

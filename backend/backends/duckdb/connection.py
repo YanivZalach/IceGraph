@@ -3,15 +3,12 @@ import threading
 from contextlib import contextmanager
 from dataclasses import dataclass
 from typing import Iterator
-from urllib.parse import parse_qs, urlsplit
 
 import duckdb
 
 from icegraph_logger import logger
 
-QUACK_SCHEME = "quack"
 REMOTE_ALIAS = "remote"
-TRUE_VALUES = {"1", "true", "yes"}
 MAX_IDLE_CONNECTIONS = 16
 HEALTH_CHECK_SQL = "SELECT 1"
 
@@ -19,21 +16,8 @@ HEALTH_CHECK_SQL = "SELECT 1"
 @dataclass(frozen=True)
 class QuackTarget:
     uri: str
-    token: str | None
+    token: str
     disable_ssl: bool
-
-
-def parse_quack_url(backend_url: str) -> QuackTarget:
-    parts = urlsplit(backend_url)
-    if parts.scheme != QUACK_SCHEME:
-        raise RuntimeError(f"Not a DuckDB Quack URL: '{backend_url}'")
-
-    address = parts.netloc or parts.path
-    options = parse_qs(parts.query)
-    token = options.get("token", [None])[0]
-    disable_ssl = options.get("disable_ssl", ["false"])[0].lower() in TRUE_VALUES
-
-    return QuackTarget(uri=f"{QUACK_SCHEME}:{address.lstrip('/')}", token=token, disable_ssl=disable_ssl)
 
 
 def _sql_string(value: str) -> str:
@@ -41,8 +25,8 @@ def _sql_string(value: str) -> str:
 
 
 class QuackConnectionPool:
-    def __init__(self, backend_url: str):
-        self._target = parse_quack_url(backend_url)
+    def __init__(self, target: QuackTarget):
+        self._target = target
         self._idle: queue.Queue[duckdb.DuckDBPyConnection] = queue.Queue(maxsize=MAX_IDLE_CONNECTIONS)
         self._all: list[duckdb.DuckDBPyConnection] = []
         self._lock = threading.Lock()
@@ -90,7 +74,7 @@ class QuackConnectionPool:
             connection.execute("LOAD quack")
 
         options = []
-        if self._target.token is not None:
+        if self._target.token:
             options.append(f"TOKEN {_sql_string(self._target.token)}")
         if self._target.disable_ssl:
             options.append("DISABLE_SSL true")

@@ -1,7 +1,8 @@
 import os
+import sys
 import threading
 import traceback
-from backends import backend_analysis_errors, close_backend, get_backend
+from backends import backend_analysis_errors, close_backend, get_backend, validate_backend_settings
 from pathlib import Path
 
 from flask import Flask, Response, jsonify, request, send_from_directory
@@ -158,6 +159,13 @@ def _force_exit():
 
 
 if __name__ == "__main__":
+    try:
+        validate_backend_settings()
+
+    except RuntimeError as error:
+        logger.error(str(error))
+        sys.exit(1)
+
     try:
         if Env.PRODUCTION_MODE:
             from waitress import serve
