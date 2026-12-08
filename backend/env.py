@@ -8,7 +8,7 @@ load_dotenv()
 class Env:
     """Application settings loaded from environment variables."""
 
-    # Connection URL of the Iceberg backend. A Spark Connect URL (sc://) selects Spark. Falls back to SPARK_REMOTE.
+    # Connection URL of the Iceberg backend: sc://host:port selects Spark Connect, quack:host:port?token=...&disable_ssl=true selects a DuckDB Quack server. Falls back to SPARK_REMOTE.
     BACKEND_URL: str = os.getenv("ICEGRAPH_BACKEND_URL") or os.getenv("SPARK_REMOTE", "")
 
     # Maximum number of graphs to compute in parallel.

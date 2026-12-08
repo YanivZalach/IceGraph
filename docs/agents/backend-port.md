@@ -1,8 +1,8 @@
 # Backend port
 
 IceGraph reads Iceberg tables through one backend at a time, chosen by the scheme of
-`ICEGRAPH_BACKEND_URL` (falling back to `SPARK_REMOTE`). Spark Connect (`sc://`) is the only backend
-today. The user configures catalogs and storage credentials on the backend server; IceGraph only gets
+`ICEGRAPH_BACKEND_URL` (falling back to `SPARK_REMOTE`). Spark Connect (`sc://`) and DuckDB over the Quack
+protocol (`quack:`) are the two backends. The user configures catalogs and storage credentials on the backend server; IceGraph only gets
 the connection URL.
 
 ## Layout
@@ -25,6 +25,8 @@ the connection URL.
 - `backend/backends/errors.py`: `TableAnalysisError`, the backend-neutral user error.
 - `backend/backends/spark/`: the Spark implementation. Its rules are in the
   [Spark backend skill](skills/spark-backend/SKILL.md).
+- `backend/backends/duckdb/`: the DuckDB implementation, a client of a DuckDB 2.x server over Quack. Its
+  rules are in the [DuckDB backend skill](skills/duckdb-backend/SKILL.md).
 
 ## Rules
 
@@ -41,6 +43,9 @@ the connection URL.
   never fails the whole stage.
 - Routes return 400 for `get_backend().analysis_errors`, which must include `TableAnalysisError` and
   the backend's own "missing table or unreadable metadata" errors.
+- A port method may return `None` when a backend has no equivalent. `build_partition_files_query`
+  returns `None` for a backend without a query language hint, and the "too many files" error then
+  omits the query.
 - A backend that cannot provide something reports it the same way an unreadable file is reported,
   through the existing per-file errors and warnings. IceGraph does not work around a backend's missing
   capability.

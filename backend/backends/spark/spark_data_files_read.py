@@ -215,6 +215,6 @@ def _select_newest_data_files(data_files_df: DataFrame, limit: int) -> DataFrame
             "latest_entry.data_file.lower_bounds",
             "latest_entry.data_file.upper_bounds",
         )
-        .orderBy(F.desc("latest_snapshot_timestamp"))
+        .orderBy(F.desc("latest_snapshot_timestamp"), F.asc("node_id"))
         .limit(limit)
     )

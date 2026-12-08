@@ -2,7 +2,10 @@ from abc import ABC, abstractmethod
 from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
-from typing import Optional, TypedDict, Union
+from typing import TYPE_CHECKING, Optional, TypedDict, Union
+
+if TYPE_CHECKING:
+    from partition_files.partition_filter import PartitionFilter
 
 PartitionValue = Union[int, str, bool, date, Decimal]
 
@@ -111,4 +114,8 @@ class PartitionFilesPort(ABC):
 
     @abstractmethod
     def read_partition_entries(self, table_name: str, manifests: list[PartitionManifestRead], limit: int) -> PartitionEntriesRead:
+        pass
+
+    @abstractmethod
+    def build_partition_files_query(self, table_name: str, snapshot_id: int, partition_filter: "PartitionFilter") -> Optional[str]:
         pass

@@ -188,11 +188,13 @@ the session. Leave the servers running at handoff and say how to stop the sessio
   [`docs/agents/backend-port.md`](docs/agents/backend-port.md)
 - Backend Spark conventions, read before writing Spark code:
   [`docs/agents/skills/spark-backend/SKILL.md`](docs/agents/skills/spark-backend/SKILL.md)
+- Backend DuckDB conventions, read before writing DuckDB code:
+  [`docs/agents/skills/duckdb-backend/SKILL.md`](docs/agents/skills/duckdb-backend/SKILL.md)
 - Browser graph-cache contract: [`docs/browser-graph-cache.md`](docs/browser-graph-cache.md)
 - AI assistant mechanism: [`docs/ai-assistant.md`](docs/ai-assistant.md)
 
-`CLAUDE.md` loads this file. `.claude/skills/frontend-smoke-test/SKILL.md` and
-`.claude/skills/spark-backend/SKILL.md` are symlinks to the skills above; Claude Code only discovers
+`CLAUDE.md` loads this file. `.claude/skills/frontend-smoke-test/SKILL.md`,
+`.claude/skills/spark-backend/SKILL.md` and `.claude/skills/duckdb-backend/SKILL.md` are symlinks to the skills above; Claude Code only discovers
 skills at that path, so they are required, not leftovers.
 
 `claude-plugin/skills/icegraph/SKILL.md` is the distributable skill for IceGraph users and is outside

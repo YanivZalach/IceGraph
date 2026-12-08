@@ -4,6 +4,7 @@ from backends.backend import IcebergBackend
 from env import Env
 
 SPARK_CONNECT_SCHEME = "sc://"
+QUACK_SCHEME = "quack:"
 
 
 @functools.cache
@@ -14,7 +15,14 @@ def get_backend() -> IcebergBackend:
 
         return SparkBackend(backend_url)
 
-    raise RuntimeError(f"Unsupported backend URL '{backend_url}'. Set ICEGRAPH_BACKEND_URL to a Spark Connect URL (sc://).")
+    if backend_url.startswith(QUACK_SCHEME):
+        from backends.duckdb.duckdb_backend import DuckDbBackend
+
+        return DuckDbBackend(backend_url)
+
+    raise RuntimeError(
+        f"Unsupported backend URL '{backend_url}'. Set ICEGRAPH_BACKEND_URL to a Spark Connect URL (sc://) or a DuckDB Quack URL (quack:)."
+    )
 
 
 def backend_analysis_errors() -> tuple[type[Exception], ...]:

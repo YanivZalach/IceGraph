@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
 from pyspark.sql.types import ArrayType, BinaryType, BooleanType, IntegerType, LongType, StringType, StructField, StructType
 
@@ -12,6 +12,10 @@ from backends.ports.partition_files_port import (
 from backends.spark.spark_backend_base import SparkBackendBase
 from backends.spark.spark_partition_entries import read_partition_entries
 from backends.spark.spark_partition_metadata import read_partition_metadata
+from partition_files.partition_files_sql import PartitionFilesSqlBuilder
+
+if TYPE_CHECKING:
+    from partition_files.partition_filter import PartitionFilter
 
 FIELD_SUMMARY_SCHEMA = StructType(
     [
@@ -50,3 +54,6 @@ class SparkPartitionFiles(SparkBackendBase, PartitionFilesPort):
 
     def read_partition_entries(self, table_name: str, manifests: list[PartitionManifestRead], limit: int) -> PartitionEntriesRead:
         return read_partition_entries(self._spark(), table_name, manifests, limit)
+
+    def build_partition_files_query(self, table_name: str, snapshot_id: int, partition_filter: "PartitionFilter") -> Optional[str]:
+        return PartitionFilesSqlBuilder(table_name, snapshot_id, partition_filter).build()

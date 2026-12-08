@@ -8,6 +8,7 @@ authors = [{ name = "Yaniv Zalach" }]
 requires-python = ">=3.12"
 dependencies = [
     "arrow==1.4.0",
+    "duckdb==2.0.1",
     "flask==3.1.3",
     "grpcio==1.78.0",
     "numpy<2.0.0",

@@ -125,5 +125,5 @@ def _aggregate_snapshots_by_manifests_sorted(manifests_df: DataFrame) -> DataFra
             F.collect_list("snapshot_id").alias("snapshot_ids"),
             F.collect_list(F.when(F.col("first_row_id").isNotNull(), F.struct("snapshot_id", "first_row_id"))).alias("snapshot_first_row_ids"),
         )
-        .orderBy(F.col("added_snapshot_timestamp"), ascending=False)
+        .orderBy(F.desc("added_snapshot_timestamp"), F.asc("path"))
     )

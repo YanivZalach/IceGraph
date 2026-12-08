@@ -1,0 +1,1 @@
+../../../docs/agents/skills/duckdb-backend/SKILL.md

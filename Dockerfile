@@ -26,6 +26,7 @@ WORKDIR /app
 
 COPY --from=builder /app/.venv /app/.venv
 ENV PATH="/app/.venv/bin:$PATH"
+RUN python -c "import duckdb; duckdb.connect().install_extension('quack')"
 
 COPY backend ./backend
 COPY images ./images
