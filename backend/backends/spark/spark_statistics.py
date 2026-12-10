@@ -9,9 +9,9 @@ from backends.ports.statistics_port import (
     PartitionStatisticsSource,
     StatisticsPort,
 )
-from backends.spark.common import read_isolated
+from backends.spark.spark_utils import read_isolated
 from backends.spark.spark_backend_base import SparkBackendBase
-from backends.spark.spark_partition_statistics import join_statistics, sample_partitions, summarize_partition_statistics
+from backends.spark.spark_statistics_utils import join_statistics, sample_partitions, summarize_partition_statistics
 from icegraph_logger import logger
 
 TABLE_STATISTICS_COLUMN = "statistics"

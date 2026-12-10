@@ -8,7 +8,7 @@ from pyspark.sql import functions as F
 
 from backends.ports.catalog_port import CatalogPort, DescriptionRow, DescriptionSection, TableDescription
 from backends.spark.spark_backend_base import SparkBackendBase
-from backends.spark.spark_catalog_types import convert_type
+from backends.spark.spark_catalog_utils import convert_type
 from env import Env
 from icegraph_logger import logger
 
