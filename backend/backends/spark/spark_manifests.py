@@ -6,7 +6,7 @@ from pyspark.sql import functions as F
 from pyspark.sql.types import LongType, StringType, StructField, StructType
 
 from backends.ports.manifests_port import ManifestRow, ManifestsPort, ManifestsResult, SnapshotManifestList
-from backends.spark.common import read_isolated
+from backends.spark.spark_utils import read_isolated
 from backends.spark.spark_data_files import SparkDataFiles
 
 SNAPSHOT_TO_TIMESTAMP_SCHEMA = StructType(

@@ -8,7 +8,7 @@ from pyspark.sql import functions as F
 from pyspark.sql.types import BinaryType, IntegerType, LongType, MapType, StringType, StructField, StructType
 
 from backends.ports.manifests_port import DataFileRow, DataFilesResult, ManifestToRead
-from backends.spark.common import IsolatedRead, read_isolated, with_row_id_inheritance
+from backends.spark.spark_utils import IsolatedRead, read_isolated, with_row_id_inheritance
 from backends.spark.spark_backend_base import SparkBackendBase
 
 MANIFEST_READ_WORKERS = 8

@@ -12,7 +12,7 @@ from backends.ports.partition_files_port import (
     PartitionMetadataFile,
     SnapshotTimestamp,
 )
-from backends.spark.common import MANIFEST_ENTRY_STATUS_DELETED, with_row_id_inheritance
+from backends.spark.spark_utils import MANIFEST_ENTRY_STATUS_DELETED, with_row_id_inheritance
 from backends.spark.spark_backend_base import SparkBackendBase
 from icegraph_logger import logger
 from partition_files.partition_files_sql import PartitionFilesSqlBuilder

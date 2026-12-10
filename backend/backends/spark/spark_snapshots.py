@@ -4,7 +4,7 @@ import arrow
 from pyspark.sql import DataFrame, functions as F
 
 from backends.ports.snapshots_port import SnapshotLookup, SnapshotMapRow, SnapshotRow, SnapshotsPort
-from backends.spark.common import column_to_string_utc
+from backends.spark.spark_utils import column_to_string_utc
 from backends.spark.spark_backend_base import SparkBackendBase
 
 

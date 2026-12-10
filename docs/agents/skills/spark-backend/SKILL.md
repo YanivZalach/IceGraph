@@ -45,7 +45,7 @@ analyzed (`.schema`, `.columns`) or executed (an action), not where the DataFram
 - Put the `try` around the call that analyzes or executes, not only around the definition
 - To isolate a bad file, the per-file `try` must include an analysis call on that file. Otherwise the error
   surfaces later, in the single collect, and fails the whole stage. See `read_isolated` in
-  `backend/backends/spark/common.py`, which calls `.schema` inside its `try`
+  `backend/backends/spark/spark_utils.py`, which calls `.schema` inside its `try`
 - Keep the `try` as narrow as the failure it reports
 
 ## 4. Bring back only what Python uses
