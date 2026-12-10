@@ -1,4 +1,4 @@
-from backends.duckdb.sql import sql_string, sql_string_list
+from backends.duckdb.duckdb_utils import sql_string, sql_string_list
 
 METADATA_LOG_TYPE = 'STRUCT("timestamp-ms" BIGINT, "metadata-file" VARCHAR)[]'
 SNAPSHOTS_LINEAGE_TYPE = 'STRUCT("snapshot-id" BIGINT, "parent-snapshot-id" BIGINT, "timestamp-ms" BIGINT)[]'

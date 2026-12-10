@@ -4,7 +4,7 @@ import duckdb
 
 from backends.duckdb.duckdb_data_files import DuckDbDataFiles
 from backends.duckdb.duckdb_manifests_sql import JSON_FIRST_ROW_ID, PLAIN_FIRST_ROW_ID, build_manifests_sql
-from backends.duckdb.sql import sql_string_list
+from backends.duckdb.duckdb_utils import sql_string_list
 from backends.ports.manifests_port import ManifestRow, ManifestsPort, ManifestsResult, SnapshotManifestList
 
 

@@ -1,6 +1,6 @@
 from typing import Optional
 
-from backends.duckdb.sql import sql_int, sql_optional_string, sql_string, sql_string_list
+from backends.duckdb.duckdb_utils import sql_int, sql_optional_string, sql_string, sql_string_list
 from backends.ports.manifests_port import SnapshotManifestList
 
 PLAIN_FIRST_ROW_ID = "first_row_id"

@@ -1,19 +1,26 @@
 from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Optional
 
-from backends.duckdb.duckdb_partition_entries_sql import (
+from backends.duckdb.duckdb_partition_files_sql import (
     ENTRY_METRIC_COLUMNS,
     EntryFields,
     build_entries_sql,
     build_fields_sql,
 )
-from backends.duckdb.sql import sql_string, sql_string_list, to_spark_binary
-from backends.ports.partition_files_port import PartitionEntriesRead, PartitionEntryRow, PartitionManifestRead
+from backends.duckdb.duckdb_utils import sql_string, sql_string_list, to_spark_binary
+from backends.ports.partition_files_port import (
+    PartitionEntriesRead,
+    PartitionEntryRow,
+    PartitionManifestRead,
+    PartitionMetadataFile,
+    SnapshotTimestamp,
+)
 from icegraph_logger import logger
 
 if TYPE_CHECKING:
     from backends.duckdb.duckdb_partition_files import DuckDbPartitionFiles
 
+METADATA_SPEC_KEYS = ["format-version", "partition-specs", "partition-spec", "default-spec-id", "schemas", "schema", "current-schema-id"]
 BOUND_COLUMNS = {"lower_bounds", "upper_bounds"}
 
 
@@ -89,3 +96,39 @@ def _metric_entries(value: Optional[list[dict[str, Any]]], is_binary: bool) -> O
     items = [{"key": key, "value": item} for key, item in value.items()] if isinstance(value, dict) else value
 
     return [{"key": item["key"], "value": to_spark_binary(item["value"]) if is_binary else item["value"]} for item in items]
+
+
+def partition_metadata_sql(metadata_path: str, snapshot_id: Optional[int]) -> str:
+    selected_snapshot_id = "document ->> '$.\"current-snapshot-id\"'" if snapshot_id is None else sql_string(str(snapshot_id))
+    key_columns = ",\n".join(f'document ->> \'$."{key}"\' AS "{key}"' for key in METADATA_SPEC_KEYS)
+
+    return f"""
+        WITH metadata AS (
+            SELECT content::JSON AS document FROM read_text({sql_string(metadata_path)})
+        )
+        SELECT
+            {key_columns},
+            (
+                SELECT snapshot::VARCHAR
+                FROM unnest(from_json(document -> 'snapshots', '["JSON"]')) AS snapshots(snapshot)
+                WHERE snapshot ->> 'snapshot-id' = {selected_snapshot_id}
+                LIMIT 1
+            ) AS snapshot,
+            [
+                {{'snapshot_id': (entry ->> 'snapshot-id')::BIGINT, 'timestamp_ms': (entry ->> 'timestamp-ms')::BIGINT}}
+                FOR entry IN coalesce(from_json(document -> 'snapshots', '["JSON"]'), [])
+            ] AS snapshot_timestamps
+        FROM metadata
+    """
+
+
+def partition_metadata_from_row(row: Optional[dict]) -> PartitionMetadataFile:
+    if row is None:
+        return PartitionMetadataFile(metadata={}, snapshot=None, snapshot_timestamps=[])
+
+    metadata = {key: row[key] for key in METADATA_SPEC_KEYS if row[key] is not None}
+    snapshot_timestamps = [
+        SnapshotTimestamp(snapshot_id=entry["snapshot_id"], timestamp_ms=entry["timestamp_ms"]) for entry in row["snapshot_timestamps"] or []
+    ]
+
+    return PartitionMetadataFile(metadata=metadata, snapshot=row["snapshot"], snapshot_timestamps=snapshot_timestamps)

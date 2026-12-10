@@ -4,7 +4,7 @@ from typing import Optional
 import arrow
 
 from backends.duckdb.duckdb_metadata_log import DuckDbMetadataLog
-from backends.duckdb.sql import UTC_TIMESTAMP_FORMAT, epoch_millis_utc_string, sql_int, sql_string
+from backends.duckdb.duckdb_utils import UTC_TIMESTAMP_FORMAT, epoch_millis_utc_string, sql_int, sql_string
 from backends.ports.snapshots_port import SnapshotLookup, SnapshotMapRow, SnapshotRow, SnapshotsPort
 
 

@@ -5,7 +5,7 @@ from arrow import Arrow
 
 from backends.duckdb.duckdb_metadata_log import DuckDbMetadataLog
 from backends.duckdb.duckdb_metadata_sql import current_fields_sql, metadata_files_sql, table_metadata_sql
-from backends.duckdb.sql import sql_string
+from backends.duckdb.duckdb_utils import sql_string
 from backends.errors import TableAnalysisError
 from backends.ports.metadata_port import (
     CurrentMetadataFields,

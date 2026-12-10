@@ -17,7 +17,7 @@ DuckDB is one implementation of the backend port described in
 ## 1. Quack constraints
 
 - Bound parameters do not work while CONNECTed. Inline every literal with the helpers in
-  `backends/duckdb/sql.py` (`sql_string`, `sql_optional_string`, `sql_int`, `sql_string_list`,
+  `backends/duckdb/duckdb_utils.py` (`sql_string`, `sql_optional_string`, `sql_int`, `sql_string_list`,
   `sql_table_name`). Never build SQL from unescaped user input.
 - Table function arguments cannot be subqueries. `read_avro((SELECT list(path) ...))` fails, so pass a
   literal list built in Python, such as `read_avro(<sql_string_list(paths)>, filename=true, union_by_name=true)`.

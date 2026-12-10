@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from typing import Any, Dict, List, Optional, Set
 
 from backends.duckdb.duckdb_backend_base import FILE_PROBE_WORKERS, DuckDbBackendBase
-from backends.duckdb.sql import sql_int, sql_string, sql_string_list
+from backends.duckdb.duckdb_utils import sql_int, sql_string, sql_string_list
 from backends.ports.statistics_port import PartitionStatisticsReadResult, PartitionStatisticsRow, PartitionStatisticsSource
 from icegraph_logger import logger
 

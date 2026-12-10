@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 from backends.duckdb.duckdb_backend_base import DuckDbBackendBase
-from backends.duckdb.sql import sql_string, sql_table_name
+from backends.duckdb.duckdb_utils import sql_string, sql_table_name
 from backends.errors import TableAnalysisError
 
 

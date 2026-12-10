@@ -2,7 +2,7 @@ from typing import Any, Dict, List, Optional, Set
 
 from backends.duckdb.duckdb_metadata_log import DuckDbMetadataLog
 from backends.duckdb.duckdb_statistics_partitions import DuckDbPartitionStatistics
-from backends.duckdb.sql import sql_string, sql_string_list
+from backends.duckdb.duckdb_utils import sql_string, sql_string_list
 from backends.ports.statistics_port import StatisticsPort
 
 TABLE_STATISTICS_COLUMN = "statistics"

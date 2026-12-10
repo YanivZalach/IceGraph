@@ -1,9 +1,8 @@
 from typing import TYPE_CHECKING, Optional
 
 from backends.duckdb.duckdb_backend_base import DuckDbBackendBase
-from backends.duckdb.duckdb_partition_entries import read_partition_entries
-from backends.duckdb.duckdb_partition_metadata import partition_metadata_from_row, partition_metadata_sql
-from backends.duckdb.sql import sql_string, to_spark_binary
+from backends.duckdb.duckdb_partition_files_utils import partition_metadata_from_row, partition_metadata_sql, read_partition_entries
+from backends.duckdb.duckdb_utils import sql_string, to_spark_binary
 from backends.ports.partition_files_port import (
     ManifestListEntry,
     PartitionEntriesRead,

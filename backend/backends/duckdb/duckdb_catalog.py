@@ -3,9 +3,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from backends.duckdb.duckdb_backend_base import DuckDbBackendBase
-from backends.duckdb.duckdb_catalog_partitioning import ColumnInfo, columns_by_id, describe_partitioning, describe_sort_order
-from backends.duckdb.duckdb_catalog_types import convert_iceberg_type
-from backends.duckdb.sql import sql_table_name
+from backends.duckdb.duckdb_catalog_utils import ColumnInfo, columns_by_id, convert_iceberg_type, describe_partitioning, describe_sort_order
+from backends.duckdb.duckdb_utils import sql_table_name
 from backends.ports.catalog_port import CatalogPort, DescriptionRow, DescriptionSection, TableDescription
 from collectors.utils import normalize_legacy_v1_metadata_dict
 from env import Env
