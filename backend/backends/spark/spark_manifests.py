@@ -74,7 +74,6 @@ class SparkManifests(SparkBackendBase, ManifestsPort):
             )
             if isolated.error is not None:
                 snapshot_errors.setdefault(snapshot.snapshot_id, []).append(isolated.error)
-
                 continue
 
             if result is None:
