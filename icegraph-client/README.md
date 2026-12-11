@@ -28,7 +28,7 @@ Each command prints its result as JSON on stdout; status messages go to stderr, 
 
 `metadata` returns the table's latest metadata, plus `warnings`, which maps a source to a list of messages and is empty when there are none. For example, it warns when the table uses an Iceberg format version other than 1, 2, or 3, which IceGraph doesn't fully support yet.
 
-`describe` returns the backend's description of any table it can resolve, as `{"schema": {...}, "partitions": [...], "sections": [...], "properties": {...}, "warnings": {...}}`. Use it when another command reports that the table is not an Iceberg table. A Spark backend also describes non-Iceberg tables; a DuckDB backend describes Iceberg tables from their metadata.
+`describe` returns the backend's description of any table it can resolve, as `{"schema": {...}, "partitions": [...], "sections": [...], "properties": {...}, "warnings": {...}}`. Use it when another command reports that the table is not an Iceberg table. A Spark backend also describes non-Iceberg tables; a DuckDB backend describes Iceberg tables from their metadata, with Iceberg type names and transforms.
 
 ## Python
 

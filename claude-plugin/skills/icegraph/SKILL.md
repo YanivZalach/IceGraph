@@ -96,9 +96,10 @@ etc.) go to stderr, so stdout is always safe to parse directly.
 - `describe <table>` → `{schema, partitions, sections, properties, warnings}` for any table the
   backend can resolve. A Spark backend also describes non-Iceberg tables; a DuckDB backend describes
   Iceberg tables from their metadata. Use it when another command reports that the table is not an
-  Iceberg table. `schema` is the table schema with Spark type names (`int`, `bigint`, `timestamp`,
-  ...), in the Iceberg schema JSON layout (`struct`/`list`/`map`, `required`, `doc`), without field
-  IDs. `partitions` lists the partitions as `[{name, value, comment}]`, empty when unpartitioned.
+  Iceberg table. The content is backend-specific. `schema` is the table schema in the Iceberg schema
+  JSON layout (`struct`/`list`/`map`, `required`, `doc`): with Spark, Spark type names (`int`,
+  `bigint`, `timestamp`, ...) without field IDs; with DuckDB, the Iceberg schema from the metadata.
+  `partitions` lists the partitions as `[{name, value, comment}]`, empty when unpartitioned.
   `sections` lists the other description sections (with Spark, those of `DESCRIBE FORMATTED`) as
   `{title, rows: [{name, value, comment}]}`, and `properties` maps table property keys to values.
   If the backend cannot read the schema, `schema` is `null` and the column rows appear as a

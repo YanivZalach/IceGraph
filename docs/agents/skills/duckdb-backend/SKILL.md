@@ -66,8 +66,12 @@ DuckDB Python values differ from what the ports expect. Normalize explicitly per
 
 The server session's default database is its in-memory one, so tables are `<catalog>.<namespace>.<table>`
 (for example `iceberg.default.events`) and the table list returns names fully qualified. Only Iceberg
-tables from attached Iceberg catalogs exist. The catalog port reports only what Iceberg metadata
-provides, with no Spark-only rows.
+tables from attached Iceberg catalogs exist.
+
+The table description (`read_table_schema`, `read_table_properties`, `describe_table`) is the backend's
+own description, not Iceberg data, so it is not normalized to Spark's: it returns the Iceberg schema,
+the table's own properties and partition rows as `transform(column)` straight from the metadata. The
+normalization in section 5 applies only to Iceberg data that both backends must return alike.
 
 ## 7. Verify parity against Spark
 

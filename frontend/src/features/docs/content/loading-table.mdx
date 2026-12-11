@@ -28,8 +28,6 @@ If Spark can describe the table but can't read its schema or its table propertie
 
 When Spark can't read an Iceberg table's current metadata file, for example because the file was deleted or moved, the snapshot selection page and the Graph view show a single "Metadata File Unreachable" page. That file is the table's entry point, the metadata file the catalog points to, so the table can't be loaded until the file is restored or the catalog points to a readable metadata file. The page shows the path of that metadata file. Any other error from Spark is shown as Spark reports it. Neither case shows a description, since Spark can't describe a table it can't read.
 
-On a DuckDB backend, table names are listed fully qualified (for example `iceberg.default.events`), only Iceberg tables from attached Iceberg catalogs are visible, and the table description above is Spark-specific: a table that isn't Iceberg or doesn't exist shows the error without a description.
-
 ### Switching tables
 
 While viewing a table, on the snapshot selection page or any table view, click the table name in the navbar to change tables. A search window opens over the page. Search for a table as on the Home page and open it. Press Esc to clear the search, then Esc again or click outside the window to close it. IceGraph opens the new table in a separate browser tab so your current page stays loaded. The navbar **Docs** button and the IceGraph logo, which leads to the Home page, also open in a new tab, so your selected range and loaded graph are kept.
