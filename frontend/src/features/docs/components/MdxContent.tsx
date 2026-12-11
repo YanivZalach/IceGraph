@@ -18,8 +18,6 @@ const MdxContent = ({
   sectionId,
   isShortcutList = false,
 }: MdxContentProps) => {
-  const isKeyboardShortcuts =
-    isShortcutList || sectionId === "keyboard-shortcuts";
   const isOverview = sectionId === "overview";
 
   const components: MDXComponents = {
@@ -32,7 +30,7 @@ const MdxContent = ({
       <p
         className={cn(
           "mb-4 last:mb-0",
-          isKeyboardShortcuts && "text-xs text-slate-400",
+          isShortcutList && "text-xs text-slate-400",
         )}
       >
         {children}
@@ -55,7 +53,7 @@ const MdxContent = ({
       </a>
     ),
     code: ({ children }) =>
-      isKeyboardShortcuts ? (
+      isShortcutList ? (
         <kbd className="bg-surface-hover border border-[#3d4a5c] text-[#7dd3fc] text-xs font-mono px-2 py-0.5 rounded">
           {children}
         </kbd>
@@ -73,7 +71,7 @@ const MdxContent = ({
       <ul
         className={cn(
           "mb-4 last:mb-0 space-y-2 list-disc pl-5",
-          isKeyboardShortcuts && "space-y-0 list-none pl-0",
+          isShortcutList && "space-y-0 list-none pl-0",
           isOverview &&
             "border-t border-edge pt-4 flex flex-col gap-2 space-y-0 list-none pl-0 text-xs",
         )}
@@ -84,7 +82,7 @@ const MdxContent = ({
     li: ({ children }) => (
       <li
         className={cn(
-          isKeyboardShortcuts &&
+          isShortcutList &&
             "flex items-center gap-3 py-1.5 border-b border-[#1e2736] text-sm text-slate-300",
           isOverview &&
             "flex items-center justify-between text-slate-400 [&_strong]:text-slate-500 [&_strong]:uppercase [&_strong]:tracking-wider [&_strong]:text-tiny [&_strong]:font-semibold",

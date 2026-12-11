@@ -342,10 +342,10 @@ To point the user at an explanation in the in-app documentation, link to
 `<base_url>/docs?section=<section id>`. An unknown or missing `section` opens the Overview. Section
 IDs, by nav group:
 
-- Getting Started: `overview`, `coding-agent`, `loading-a-table`, `tips`
-- Table Views: `timeline-view`, `metadata-view`, `filetree-view`, `graph-view`
+- Getting Started: `overview`, `coding-agent`, `loading-a-table`
+- General: `specs-panel`, `issues-panel`, `ai-assistant`, `cli`
 - Partition Files: `partition-files`, `partition-files-filetree`, `partition-files-graph`
-- General: `specs-panel`, `issues-panel`, `ai-assistant`, `keyboard-shortcuts`, `cli`
+- Table Views: `table-views`, `timeline-view`, `metadata-view`, `filetree-view`, `graph-view`
 
 ## 5. Tracing a snapshot back to the Spark job that wrote it
 

@@ -1,28 +1,19 @@
-The **Specs** button in the navbar, on table pages, Partition Files pages, and the snapshot selection page, opens the Table Specification panel, which shows the full history of your table's structural definitions across three sections:
+The **Specs** button in the navbar opens the history of your table's structure:
 
-- **Schema History** - every schema version the table has had, showing each by its schema ID
+- **Schema History** - every schema the table has had
+- **Partition History** - every partition spec
+- **Order History** - every sort order
 
-- **Partition History** - every partition spec version, showing each by its spec ID
+The active version in each section has an **ACTIVE** badge. Click a version to see its fields, and switch to **Diff** to compare it with the version before it. The **Schema**, **Spec**, and **Order** links in the Metadata view open a version directly.
 
-- **Order History** - every sort order version, showing each by its order ID
+Diff markers appear before each field:
 
-The Metadata view and the latest metadata on the snapshot selection page can open a definition directly from their Schema, Spec, and Order links. The selected definition opens immediately. Click **×** on the selected definition to return to the history lists without closing the panel.
+- `+` added
+- `-` removed
+- `~` changed
+- `↔` moved within the same parent
+- `·` unchanged, but contains a nested change
 
-The currently active version in each section is highlighted with an **ACTIVE** badge. Click any version to expand its full field-level definition.
+Hover a marker to see its meaning.
 
-On format version 3 tables, a schema field can have default values. When both are the same, the field shows `default:`. When they differ, it shows `initial default:`, the value for rows written before the column existed, and `write default:`, the value used when a writer leaves the column out. A change to either default marks the field as changed in the schema diff, which shows the old and new value.
-
-Schema diff markers appear before each field ID:
-
-- `+` means added
-- `-` means removed
-- `~` means changed
-- `↔` means moved to a new position within the same parent
-- `·` marks an unchanged parent containing a nested change
-
-Moved fields appear under both parent paths: `←` marks the old location and `→` marks the new location.
-Hovering a marker shows its meaning.
-
-Partition and sort diffs use `+`, `-`, and `~` for added, removed, and changed rows. Removed values are struck through.
-
-Multi-argument partition and sort transforms show all their source columns, in order.
+On format version 3 tables, schema fields can have default values: `initial default` for rows written before the column existed, and `write default` for new rows that leave the column out.

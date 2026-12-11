@@ -1,37 +1,14 @@
-The Metadata view describes the newest metadata file **within the selected snapshot range**. An older range can show an older table structure and settings.
+The Metadata view describes the table as recorded in the newest metadata file **within your selected range**, so an older range shows the older table structure and settings.
 
-The version header shows the metadata update time and metadata file path. All times on this page are shown in your local timezone.
+### What it shows
 
-Below the table name, **Table description** shows the string stored in the standard `comment` table property, which Spark, Trino, and Hive use for table comments. You can set it by running in Spark SQL: `COMMENT ON TABLE my.table IS 'Customer events'`. If the property is absent or empty, the page says no description is recorded.
+- **Table description** - the table's `comment` property. Set it in Spark SQL with `COMMENT ON TABLE my.table IS 'Customer events'`
+- **At a glance** - record, file, and size totals of the current snapshot. Records are counted before deletes are applied
+- **Partition statistics** - how records and files are spread across partitions, shown when the table has a partition statistics file
+- **Schema** - every column, including nested fields, with its documentation when recorded. Hover **How to add column docs** for an example
+- **Technical details** - storage paths, branches and tags, table properties, and delete statistics
+- **Advanced: metadata JSON** - the metadata as JSON, ready to copy. Snapshot and log lists are left out because of their size
 
-### Snapshot statistics
+Click the **Schema**, **Spec**, or **Order** link to open it in the Specs panel and compare it with earlier versions.
 
-**At a glance** comes from the summary of the current snapshot recorded in the loaded metadata file. Its commit time can precede the metadata update time.
-
-- **Records in data files** is the snapshot's record count before subtracting row deletes. Delete files are shown alongside it.
-- **Total file size (data + deletes)** includes both file types and is shown in GiB. Hover over the size for exact bytes, or expand **Exact bytes** to view and copy the original byte count.
-- Missing statistics are shown as **Unavailable**. The page explains when no current snapshot exists or the metadata file does not record it.
-
-### Partition statistics
-
-When the loaded metadata file references partition statistics for its current snapshot, **Partition statistics** appears directly below **At a glance** in both the Metadata view and the latest metadata page. The section is hidden entirely when no matching statistics exist.
-
-It shows the partition count, the number of partitions with deletes, and the same minimum, average, and maximum distribution shown for a partition statistics file in the Graph view. **Per partition across all partitions** means the distribution covers every partition in the statistics file. The distribution covers records, data file counts, total data file size, and average data file size per partition. Metadata requests collect only these summaries, without sampling partition rows. If the statistics file cannot be read, its error is shown and missing counts appear as **Unavailable**. A DuckDB backend cannot read partition statistics files in ORC format, so they are reported this way.
-
-### Schema and data organization
-
-The schema panel scrolls independently. Use **Expand schema** to display its full height. Nested structs, list elements, and map keys and values retain their field IDs and show whether they are required, optional, or unknown. Field comments and identifier fields appear when recorded. Identifier fields do not imply enforced uniqueness or automatic upsert behavior.
-
-The schema panel explains that column documentation appears below column names. Hover, focus, or click **How to add column docs** for a Spark SQL example: `ALTER TABLE my.table ALTER COLUMN event_type COMMENT 'Signup, purchase, or cancellation'`.
-
-Click the **Schema**, **Spec**, or **Order** link to open that definition in the Specs panel. Use **Full / Diff** there to inspect changes. The schema section also reports earlier schemas available in this metadata file.
-
-Help on Iceberg-specific terms opens on hover, focus, or click. Press Escape to dismiss it.
-
-### Technical details and JSON
-
-Expand the technical sections for storage paths and identifiers, branches and tags, properties, and delete statistics. JSON-valued properties are formatted and long values can be expanded. Format version 3 tables also show the **Next row ID**, the row ID Iceberg assigns to the next row written. The current snapshot also shows the **Snapshot first row ID**, where the commit's row IDs start, and **Snapshot added rows**, the most row IDs the commit could have assigned. Older format versions, and snapshots written before a table was upgraded to version 3, do not track row IDs, so these rows are hidden.
-
-The **Position-delete records (including vectors)** statistic counts both traditional position-delete records and positions marked in Puffin deletion vectors. It is not a file count or necessarily a count of unique deleted rows across all delete entries. **Equality deletes** counts matching records, not the number of data rows they remove.
-
-**Advanced: metadata JSON** shows the returned metadata in a scrollable, highlighted block, including its `statistics` entries when present. **Copy metadata JSON** copies exactly the displayed JSON. The backend omits `metadata-log`, `snapshot-log`, and `snapshots` due to size; this export is not the full original metadata file.
+Hover or click an Iceberg term with help for a short explanation.
