@@ -1,5 +1,5 @@
 from backends.duckdb.duckdb_utils import sql_int, sql_optional_string, sql_string, sql_string_list
-from backends.ports.manifests_port import ManifestToRead
+from backends.ports.data_files_port import ManifestToRead
 
 MANIFEST_ENTRY_STATUS_DELETED = 2
 DATA_FILE_CONTENT_DATA = 0

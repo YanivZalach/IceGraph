@@ -62,36 +62,45 @@ class DuckDbPartitionStatistics(DuckDbBackendBase):
         include_samples: bool,
         max_sample_rows: int,
     ) -> PartitionStatisticsReadResult:
-        result = PartitionStatisticsReadResult()
+        file_errors: Dict[str, str] = {}
         try:
-            columns_by_format = {}
-            for file_format, reader in READERS.items():
-                paths = list(dict.fromkeys(source.file_path for source in sources if source.file_format == file_format))
-                if paths:
-                    file_columns = self._read_file_columns(table_name, file_format, reader, paths)
-                    result.file_errors.update(file_columns.errors)
-                    columns_by_format[file_format] = file_columns.columns
-            for source in sources:
-                if source.file_format not in READERS:
-                    result.file_errors[source.file_path] = ORC_UNSUPPORTED_ERROR
-
-            union_columns = list(dict.fromkeys(column for columns in columns_by_format.values() for names in columns.values() for column in names))
-            rows_by_path = {}
-            for file_format, columns in columns_by_format.items():
-                if columns:
-                    reader = READERS[file_format]
-                    format_columns = {column for names in columns.values() for column in names}
-                    rows_by_path.update(
-                        self._read_format(reader, list(columns.keys()), format_columns, union_columns, include_samples, max_sample_rows)
-                    )
-            result.rows = [rows_by_path[path] for path in dict.fromkeys(source.file_path for source in sources) if path in rows_by_path]
+            rows = self._read_statistics_rows(table_name, sources, include_samples, max_sample_rows, file_errors)
 
         except Exception as e:
             logger.error(f"[{table_name}] Partition statistics batch read error", exc_info=True)
-            result.rows = []
-            result.batch_error = str(e)
 
-        return result
+            return PartitionStatisticsReadResult(rows=[], file_errors=file_errors, batch_error=str(e))
+
+        return PartitionStatisticsReadResult(rows=rows, file_errors=file_errors)
+
+    def _read_statistics_rows(
+        self,
+        table_name: str,
+        sources: List[PartitionStatisticsSource],
+        include_samples: bool,
+        max_sample_rows: int,
+        file_errors: Dict[str, str],
+    ) -> List[PartitionStatisticsRow]:
+        columns_by_format = {}
+        for file_format, reader in READERS.items():
+            paths = list(dict.fromkeys(source.file_path for source in sources if source.file_format == file_format))
+            if paths:
+                file_columns = self._read_file_columns(table_name, file_format, reader, paths)
+                file_errors.update(file_columns.errors)
+                columns_by_format[file_format] = file_columns.columns
+        for source in sources:
+            if source.file_format not in READERS:
+                file_errors[source.file_path] = ORC_UNSUPPORTED_ERROR
+
+        union_columns = list(dict.fromkeys(column for columns in columns_by_format.values() for names in columns.values() for column in names))
+        rows_by_path = {}
+        for file_format, columns in columns_by_format.items():
+            if columns:
+                reader = READERS[file_format]
+                format_columns = {column for names in columns.values() for column in names}
+                rows_by_path.update(self._read_format(reader, list(columns.keys()), format_columns, union_columns, include_samples, max_sample_rows))
+
+        return [rows_by_path[path] for path in dict.fromkeys(source.file_path for source in sources) if path in rows_by_path]
 
     def _read_format(
         self,

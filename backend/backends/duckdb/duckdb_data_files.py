@@ -3,10 +3,10 @@ from typing import Any
 from backends.duckdb.duckdb_backend_base import DuckDbBackendBase
 from backends.duckdb.duckdb_data_files_sql import build_data_files_sql, build_partition_types_sql
 from backends.duckdb.duckdb_utils import map_to_key_value_list, sql_string_list, to_spark_binary
-from backends.ports.manifests_port import DataFileRow, DataFilesResult, ManifestToRead
+from backends.ports.data_files_port import DataFileRow, DataFilesPort, DataFilesResult, ManifestToRead
 
 
-class DuckDbDataFiles(DuckDbBackendBase):
+class DuckDbDataFiles(DuckDbBackendBase, DataFilesPort):
     def read_data_files(self, table_name: str, manifests: list[ManifestToRead], limit: int) -> DataFilesResult:
         unique_manifests = list({manifest.path: manifest for manifest in manifests}.values())
         manifest_errors: dict[str, list[str]] = {}

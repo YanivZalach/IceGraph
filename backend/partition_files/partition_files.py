@@ -1,6 +1,7 @@
 from typing import Any, Callable, Optional
 
 from backends.backend_provider import get_backend
+from backends.ports.partition_files_port import PartitionEntriesRead
 from base_classes.utils import timed
 from collectors.collect_snapshots import SnapshotRecord
 from env import Env
@@ -14,7 +15,7 @@ from partition_files.constants import (
     STAGE_READ_TABLE_METADATA,
 )
 from partition_files.manifest_pruning import ManifestPruner, ManifestPruningResult
-from partition_files.partition_entries import PartitionEntries, PartitionEntriesCollector
+from partition_files.partition_entries import PartitionEntriesCollector
 from partition_files.partition_file_records import PartitionFileRecord, PartitionFileRecordBuilder
 from partition_files.partition_filter import PartitionFilter, PartitionFilterField, PartitionFilterResolver
 from partition_files.partition_manifest_records import PartitionManifestRecord, PartitionManifestRecordBuilder
@@ -38,7 +39,7 @@ class PartitionFiles:
         self._metadata: Optional[PartitionTableMetadata] = None
         self._partition_filter: Optional[PartitionFilter] = None
         self._pruning: Optional[ManifestPruningResult] = None
-        self._entries: Optional[PartitionEntries] = None
+        self._entries: Optional[PartitionEntriesRead] = None
 
         self._files: list[PartitionFileRecord] = []
         self._manifests: list[PartitionManifestRecord] = []

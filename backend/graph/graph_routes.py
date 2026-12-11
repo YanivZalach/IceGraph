@@ -1,8 +1,8 @@
 import traceback
 
-from backends.backend_provider import backend_analysis_errors, get_backend
 from flask import Blueprint, jsonify, request
 
+from backends.backend_provider import backend_analysis_errors, get_backend
 from base_classes.utils import verify_iceberg_table
 from constants import JOB_TOKEN_FIELD
 from graph.graph_jobs import GraphJobs

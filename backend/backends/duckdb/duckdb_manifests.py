@@ -2,13 +2,13 @@ from typing import Optional
 
 import duckdb
 
-from backends.duckdb.duckdb_data_files import DuckDbDataFiles
+from backends.duckdb.duckdb_backend_base import DuckDbBackendBase
 from backends.duckdb.duckdb_manifests_sql import JSON_FIRST_ROW_ID, PLAIN_FIRST_ROW_ID, build_manifests_sql
 from backends.duckdb.duckdb_utils import sql_string_list
 from backends.ports.manifests_port import ManifestRow, ManifestsPort, ManifestsResult, SnapshotManifestList
 
 
-class DuckDbManifests(DuckDbDataFiles, ManifestsPort):
+class DuckDbManifests(DuckDbBackendBase, ManifestsPort):
     def read_manifests(
         self,
         table_name: str,

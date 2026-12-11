@@ -19,9 +19,9 @@ from backends.ports.metadata_port import (
     SnapshotRowLineageEntry,
     TableMetadataRead,
 )
-from backends.spark.spark_utils import IsolatedRead, column_to_string_utc, read_isolated
 from backends.spark.spark_backend_base import SparkBackendBase
 from backends.spark.spark_metadata_utils import get_metadata_row_slim_df_from_path, with_pointed_statistics
+from backends.spark.spark_utils import IsolatedRead, column_to_string_utc, read_isolated
 from constants import UNREACHABLE_METADATA_FILE_PATTERN
 
 METADATA_READ_WORKERS = 8

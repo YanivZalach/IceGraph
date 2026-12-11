@@ -19,7 +19,8 @@ credentials on the backend server; IceGraph only gets the connection settings.
   |---|---|
   | `metadata_port.py` | Iceberg table check, metadata log, metadata files, current table metadata |
   | `snapshots_port.py` | Snapshots in a range, snapshot lookups, snapshot map |
-  | `manifests_port.py` | Manifest lists and manifests, data and delete files |
+  | `manifests_port.py` | Manifest lists and manifests |
+  | `data_files_port.py` | Data and delete files listed by manifests |
   | `statistics_port.py` | Table statistics and partition statistics files |
   | `partition_files_port.py` | Partition files: spec metadata, manifest pruning input, manifest entries |
   | `catalog_port.py` | Table list, schema, properties, describe rows |
