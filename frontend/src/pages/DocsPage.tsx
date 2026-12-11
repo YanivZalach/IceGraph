@@ -67,6 +67,14 @@ const DocsPage = () => {
 
   const searchResults = buildSearchResults(DOC_SECTIONS, query);
 
+  const activeSection =
+    DOC_SECTIONS.find((section) => section.id === sectionId) ??
+    OVERVIEW_SECTION;
+
+  useEffect(() => {
+    contentRef.current?.scrollTo({ top: 0 });
+  }, [activeSection.id]);
+
   useEffect(() => {
     const highlight = pendingHighlightRef.current;
     const contentElement = markdownContentRef.current;
@@ -78,16 +86,8 @@ const DocsPage = () => {
     pendingHighlightRef.current = null;
   }, [highlightRequest, sectionId]);
 
-  const activeSection =
-    DOC_SECTIONS.find((section) => section.id === sectionId) ??
-    OVERVIEW_SECTION;
-
-  useEffect(() => {
-    contentRef.current?.scrollTo({ top: 0 });
-  }, [activeSection.id]);
-
   return (
-    <div className="flex flex-1 overflow-hidden">
+    <div className="h-graph flex overflow-hidden">
       {searchOpen && (
         <DocsSearchOverlay
           query={query}

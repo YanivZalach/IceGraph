@@ -1,21 +1,17 @@
-When the backend reports problems during metadata collection, an **Issues** button appears in the navbar. There are two severity levels:
+When something goes wrong while reading the table, an **Issues** button appears in the navbar and the panel opens automatically.
 
 <h3 className="mt-5 mb-2 first:mt-0 font-semibold text-[#ff6b6b]">
   {"Critical Errors"}
 </h3>
 
-Something failed while reading the table's metadata - for example, a file could not be accessed or the backend encountered an unexpected state. The graph may be incomplete or missing sections entirely.
+A file could not be read or the backend hit an unexpected state. Parts of the graph may be missing.
 
 <h3 className="mt-5 mb-2 first:mt-0 font-semibold text-[#fbbf24]">
   {"Warnings"}
 </h3>
 
-A collection limit was reached, so the graph represents a partial view of the table. When the data file limit is hit, the backend stops attaching data files, but the snapshot and manifest structure is still complete. When the metadata file limit is hit, only the oldest metadata files are dropped, so every metadata file you see is complete and accurate.
+The graph is complete but limited, for example because a collection limit was reached and some data files or the oldest metadata files were left out, or because the table uses an unsupported format version.
 
-A warning also appears when the table uses an Iceberg format version other than 1, 2, or 3. IceGraph currently supports format versions 1, 2, and 3, so it still builds the graph, but some information may be incomplete or inaccurate. Support for other format versions is planned.
+If your range has more manifests than the server allows, nothing is shown and you need to pick a smaller range.
 
-The manifest limit behaves differently: if your snapshot range contains more manifests than the backend allows, the request fails instead of returning a partial graph, and nothing is rendered. Select a smaller snapshot range.
-
-Each card names one source. When a source reports several messages, such as a file that failed in more than one way, they are listed in the same card with a divider line between them.
-
-The panel opens automatically when the backend reports any issue. Even so, always check it when the graph looks incomplete or the data file count seems lower than expected.
+Check this panel whenever the graph looks incomplete or file counts seem low.

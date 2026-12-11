@@ -2,7 +2,25 @@ import { APP_VERSION } from "../../../appConstants";
 
 IceGraph is an open source Apache Iceberg debugging and visualization platform. Trace production Iceberg tables through a graph based UI built for debugging complex metadata states, analyzing table evolution, and learning how Iceberg works under the hood.
 
-Everything is **read-only**.
+Everything is **read-only**. IceGraph never changes your tables.
+
+### Iceberg in a nutshell
+
+An Iceberg table is a tree of files. Every read starts at the top and walks down:
+
+**Catalog** points to the table's current metadata file. It is the table's entry point.
+
+**Metadata file** is a JSON file describing the whole table at one point in time: its schema, partitioning, properties, and snapshots. Every commit writes a new one.
+
+**Snapshot** is one version of the table, created by a write such as an append, overwrite, or delete. Its manifest list names the manifests that make up that version.
+
+**Manifest** lists data or delete files, with each file's partition and column statistics.
+
+**Data file** is a Parquet, ORC, or Avro file holding the actual rows.
+
+**Delete files** mark rows as deleted without rewriting data files: by position, by matching column values, or, in format version 3, with deletion vectors.
+
+Files are never modified. A commit writes new files and reuses the unchanged ones, so most files are shared between snapshots. IceGraph lets you see that tree, how it changed over time, and where it went wrong.
 
 - **Version** {APP_VERSION}
 - **Website** [yanivzalach.github.io/IceGraph-Site](https://yanivzalach.github.io/IceGraph-Site/)
