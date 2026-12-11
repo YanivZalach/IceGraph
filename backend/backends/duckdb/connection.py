@@ -6,6 +6,7 @@ from typing import Iterator
 
 import duckdb
 
+from backends.duckdb.duckdb_utils import sql_string
 from icegraph_logger import logger
 
 REMOTE_ALIAS = "remote"
@@ -18,10 +19,6 @@ class QuackTarget:
     uri: str
     token: str
     disable_ssl: bool
-
-
-def _sql_string(value: str) -> str:
-    return "'" + value.replace("'", "''") + "'"
 
 
 class QuackConnectionPool:
@@ -75,12 +72,12 @@ class QuackConnectionPool:
 
         options = []
         if self._target.token:
-            options.append(f"TOKEN {_sql_string(self._target.token)}")
+            options.append(f"TOKEN {sql_string(self._target.token)}")
         if self._target.disable_ssl:
             options.append("DISABLE_SSL true")
 
         attach_options = f" ({', '.join(options)})" if options else ""
-        connection.execute(f"ATTACH {_sql_string(self._target.uri)} AS {REMOTE_ALIAS}{attach_options}")
+        connection.execute(f"ATTACH {sql_string(self._target.uri)} AS {REMOTE_ALIAS}{attach_options}")
         connection.execute(f"CONNECT {REMOTE_ALIAS}")
         with self._lock:
             self._all.append(connection)

@@ -1,11 +1,9 @@
-from datetime import UTC, datetime, timedelta
-
 import duckdb
 from arrow import Arrow
 
-from backends.duckdb.duckdb_metadata_log import DuckDbMetadataLog
+from backends.duckdb.duckdb_metadata_log import DuckDbMetadataLog, MetadataLogEntry
 from backends.duckdb.duckdb_metadata_sql import current_fields_sql, metadata_files_sql, table_metadata_sql
-from backends.duckdb.duckdb_utils import sql_string
+from backends.duckdb.duckdb_utils import cutoff_micros, format_epoch_millis, text_probe_sql
 from backends.errors import TableAnalysisError
 from backends.ports.metadata_port import (
     CurrentMetadataFields,
@@ -17,17 +15,13 @@ from backends.ports.metadata_port import (
     TableMetadataRead,
 )
 
-EPOCH = datetime(1970, 1, 1, tzinfo=UTC)
-MICROSECOND = timedelta(microseconds=1)
-TIMESTAMP_FORMAT = "%Y-%m-%d %H:%M:%S.%f"
-
 
 class DuckDbMetadata(DuckDbMetadataLog, MetadataPort):
     def verify_iceberg_table(self, table_name: str) -> None:
         metadata_file = self._current_metadata_location(table_name)
 
         try:
-            self._query(f"SELECT length(content) FROM read_text({sql_string(metadata_file)})")
+            self._query(text_probe_sql(metadata_file))
 
         except (duckdb.IOException, duckdb.HTTPException) as error:
             raise TableAnalysisError(f"Table '{table_name}' is unreachable: its current metadata file can't be read: {metadata_file}") from error
@@ -37,7 +31,7 @@ class DuckDbMetadata(DuckDbMetadataLog, MetadataPort):
         if not entries:
             return None
 
-        newest = max(entries, key=lambda entry: (entry.timestamp_ms, len(entry.file), entry.file))
+        newest = max(entries, key=_newest_first_key)
 
         return CurrentMetadataLogEntry(file=newest.file, timestamp_ms=newest.timestamp_ms, snapshot_id=newest.latest_snapshot_id)
 
@@ -56,35 +50,31 @@ class DuckDbMetadata(DuckDbMetadataLog, MetadataPort):
         )
 
     def list_metadata_log_files(self, table_name: str, start_cutoff: Arrow, end_cutoff: Arrow, limit: int) -> list[MetadataLogListing]:
-        start_us = self._cutoff_micros(start_cutoff)
-        end_us = self._cutoff_micros(end_cutoff)
+        start_us = cutoff_micros(start_cutoff)
+        end_us = cutoff_micros(end_cutoff)
         entries = [entry for entry in self._metadata_log_entries(table_name) if start_us <= entry.timestamp_ms * 1000 <= end_us]
-        entries.sort(key=lambda entry: (entry.timestamp_ms, len(entry.file), entry.file), reverse=True)
+        entries.sort(key=_newest_first_key, reverse=True)
 
-        return [MetadataLogListing(file=entry.file, timestamp=self._format_millis(entry.timestamp_ms)) for entry in entries[:limit]]
+        return [MetadataLogListing(file=entry.file, timestamp=format_epoch_millis(entry.timestamp_ms)) for entry in entries[:limit]]
 
     def read_metadata_files(self, table_name: str, timestamp_by_file: dict[str, str]) -> MetadataFilesRead:
         files = list(timestamp_by_file.keys())
         if not files:
             return MetadataFilesRead(rows=[], errors={})
 
-        errors: dict[str, str] = {}
         try:
-            rows = self._query(metadata_files_sql(files))
+            read = MetadataFilesRead(rows=self._query(metadata_files_sql(files)), errors={})
 
         except duckdb.Error:
-            probe = self._probe_files(table_name, files, lambda path: f"SELECT length(content) FROM read_text({sql_string(path)})")
-            errors = probe.errors
-            rows = self._query(metadata_files_sql(probe.readable_paths)) if probe.readable_paths else []
+            read = self._read_readable_metadata_files(table_name, files)
 
-        row_by_file = {row["file"]: row for row in rows}
-        ordered_rows = []
-        for file in files:
-            row = row_by_file.get(file)
-            if row is not None:
-                ordered_rows.append({**row, "metadata_timestamp": timestamp_by_file[file]})
+        return MetadataFilesRead(rows=_with_timestamps(read.rows, timestamp_by_file), errors=read.errors)
 
-        return MetadataFilesRead(rows=ordered_rows, errors=errors)
+    def _read_readable_metadata_files(self, table_name: str, files: list[str]) -> MetadataFilesRead:
+        probe = self._probe_files(table_name, files, text_probe_sql)
+        rows = self._query(metadata_files_sql(probe.readable_paths)) if probe.readable_paths else []
+
+        return MetadataFilesRead(rows=rows, errors=probe.errors)
 
     def read_table_metadata(self, table_name: str, metadata_path: str) -> TableMetadataRead:
         row = self._query_one(table_metadata_sql(metadata_path))
@@ -100,10 +90,17 @@ class DuckDbMetadata(DuckDbMetadataLog, MetadataPort):
             ],
         )
 
-    @staticmethod
-    def _cutoff_micros(cutoff: Arrow) -> int:
-        return (cutoff.datetime - EPOCH) // MICROSECOND
 
-    @staticmethod
-    def _format_millis(timestamp_ms: int) -> str:
-        return (EPOCH + timedelta(milliseconds=timestamp_ms)).strftime(TIMESTAMP_FORMAT)
+def _newest_first_key(entry: MetadataLogEntry) -> tuple[int, int, str]:
+    return entry.timestamp_ms, len(entry.file), entry.file
+
+
+def _with_timestamps(rows: list[dict], timestamp_by_file: dict[str, str]) -> list[dict]:
+    row_by_file = {row["file"]: row for row in rows}
+    ordered_rows = []
+    for file, timestamp in timestamp_by_file.items():
+        row = row_by_file.get(file)
+        if row is not None:
+            ordered_rows.append({**row, "metadata_timestamp": timestamp})
+
+    return ordered_rows

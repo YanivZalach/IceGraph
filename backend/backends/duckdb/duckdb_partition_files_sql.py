@@ -3,13 +3,19 @@ from datetime import date
 from decimal import Decimal
 from typing import Any, Optional
 
-from backends.duckdb.duckdb_utils import sql_string
+from backends.duckdb.duckdb_utils import (
+    DATA_FILE_CONTENT_DATA,
+    MANIFEST_ENTRY_STATUS_DELETED,
+    quote_identifier,
+    sql_int,
+    sql_optional_int,
+    sql_string,
+)
 from backends.ports.partition_files_port import PartitionManifestRead
 
 MAX_DECIMAL_PRECISION = 38
 
-MANIFEST_ENTRY_STATUS_DELETED = 2
-DATA_FILE_CONTENT_DATA = 0
+METADATA_SPEC_KEYS = ["format-version", "partition-specs", "partition-spec", "default-spec-id", "schemas", "schema", "current-schema-id"]
 ENTRY_METRIC_COLUMNS = ["column_sizes", "value_counts", "null_value_counts", "nan_value_counts", "lower_bounds", "upper_bounds"]
 ENTRY_COLUMNS = ["status", "snapshot_id"]
 DATA_FILE_COLUMNS = [
@@ -107,14 +113,14 @@ def build_entries_sql(group: list[tuple[int, PartitionManifestRead]], paths: str
         FROM entries
         WHERE status != {MANIFEST_ENTRY_STATUS_DELETED} AND ({_predicates(group)})
         ORDER BY manifest_position, entry_position
-        LIMIT {int(limit) + 1}
+        LIMIT {sql_int(limit + 1)}
     """
 
 
 def _manifest_row(position: int, manifest: PartitionManifestRead) -> str:
     return (
-        f"({sql_string(manifest.manifest_path)}, {position}, {int(manifest.spec_id)}::INTEGER, {int(manifest.content)}::INTEGER, "
-        f"{_optional_int(manifest.added_snapshot_id)}::BIGINT, {_optional_int(manifest.first_row_id)}::BIGINT, {sql_string(manifest.partition_match)})"
+        f"({sql_string(manifest.manifest_path)}, {position}, {sql_int(manifest.spec_id)}::INTEGER, {sql_int(manifest.content)}::INTEGER, "
+        f"{sql_optional_int(manifest.added_snapshot_id)}::BIGINT, {sql_optional_int(manifest.first_row_id)}::BIGINT, {sql_string(manifest.partition_match)})"
     )
 
 
@@ -125,8 +131,7 @@ def _predicates(group: list[tuple[int, PartitionManifestRead]]) -> str:
 def _manifest_predicate(manifest: PartitionManifestRead) -> str:
     conditions = [f"filename = {sql_string(manifest.manifest_path)}"]
     for predicate in manifest.predicates:
-        field_name = predicate.spec_field_name.replace('"', '""')
-        conditions.append(f'data_file."partition"."{field_name}" = {partition_literal(predicate.value)}')
+        conditions.append(f'data_file."partition".{quote_identifier(predicate.spec_field_name)} = {_partition_literal(predicate.value)}')
 
     return "(" + " AND ".join(conditions) + ")"
 
@@ -137,10 +142,6 @@ def _entry_column(name: str, fields: EntryFields) -> str:
 
 def _data_file_column(name: str, fields: EntryFields) -> str:
     return f"data_file.{name} AS {name}" if name in fields.data_file else f"NULL AS {name}"
-
-
-def _optional_int(value: Optional[int]) -> str:
-    return "NULL" if value is None else str(int(value))
 
 
 def _decimal_literal(value: Decimal) -> str:
@@ -162,7 +163,7 @@ def _decimal_literal(value: Decimal) -> str:
     return f"CAST({sql_string(format(exact, 'f'))} AS DECIMAL({MAX_DECIMAL_PRECISION}, {scale}))"
 
 
-def partition_literal(value: Any) -> str:
+def _partition_literal(value: Any) -> str:
     if isinstance(value, bool):
         return "TRUE" if value else "FALSE"
 
@@ -175,4 +176,28 @@ def partition_literal(value: Any) -> str:
     if isinstance(value, str):
         return sql_string(value)
 
-    return str(int(value))
+    return sql_int(value)
+
+
+def partition_metadata_sql(metadata_path: str, snapshot_id: Optional[int]) -> str:
+    selected_snapshot_id = "document ->> '$.\"current-snapshot-id\"'" if snapshot_id is None else sql_string(str(snapshot_id))
+    key_columns = ",\n".join(f'document ->> \'$."{key}"\' AS "{key}"' for key in METADATA_SPEC_KEYS)
+
+    return f"""
+        WITH metadata AS (
+            SELECT content::JSON AS document FROM read_text({sql_string(metadata_path)})
+        )
+        SELECT
+            {key_columns},
+            (
+                SELECT snapshot::VARCHAR
+                FROM unnest(from_json(document -> 'snapshots', '["JSON"]')) AS snapshots(snapshot)
+                WHERE snapshot ->> 'snapshot-id' = {selected_snapshot_id}
+                LIMIT 1
+            ) AS snapshot,
+            [
+                {{'snapshot_id': (entry ->> 'snapshot-id')::BIGINT, 'timestamp_ms': (entry ->> 'timestamp-ms')::BIGINT}}
+                FOR entry IN coalesce(from_json(document -> 'snapshots', '["JSON"]'), [])
+            ] AS snapshot_timestamps
+        FROM metadata
+    """

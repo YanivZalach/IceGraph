@@ -9,7 +9,6 @@ JSON_FIRST_ROW_ID = "(to_json(manifest_list_row) ->> 'first_row_id')::BIGINT"
 
 def build_manifests_sql(
     snapshots: list[SnapshotManifestList],
-    readable_snapshots: list[SnapshotManifestList],
     readable_paths: list[str],
     ignore_manifests_from: Optional[str],
     limit: int,

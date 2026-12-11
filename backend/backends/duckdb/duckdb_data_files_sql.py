@@ -1,8 +1,12 @@
-from backends.duckdb.duckdb_utils import sql_int, sql_optional_string, sql_string, sql_string_list
+from backends.duckdb.duckdb_utils import (
+    DATA_FILE_CONTENT_DATA,
+    MANIFEST_ENTRY_STATUS_DELETED,
+    sql_int,
+    sql_optional_string,
+    sql_string,
+    sql_string_list,
+)
 from backends.ports.data_files_port import ManifestToRead
-
-MANIFEST_ENTRY_STATUS_DELETED = 2
-DATA_FILE_CONTENT_DATA = 0
 
 DATA_FILE_STRUCT_TYPE = """STRUCT(
     content INTEGER,

@@ -17,8 +17,8 @@ DuckDB is one implementation of the backend port described in
 ## 1. Quack constraints
 
 - Bound parameters do not work while CONNECTed. Inline every literal with the helpers in
-  `backends/duckdb/duckdb_utils.py` (`sql_string`, `sql_optional_string`, `sql_int`, `sql_string_list`,
-  `sql_table_name`). Never build SQL from unescaped user input.
+  `backends/duckdb/duckdb_utils.py` (`sql_string`, `sql_optional_string`, `sql_int`, `sql_optional_int`,
+  `sql_string_list`, `quote_identifier`). Never build SQL from unescaped user input.
 - Table function arguments cannot be subqueries. `read_avro((SELECT list(path) ...))` fails, so pass a
   literal list built in Python, such as `read_avro(<sql_string_list(paths)>, filename=true, union_by_name=true)`.
 - `read_avro`, `read_text`, `read_json`, `read_parquet`, `read_blob` and `glob` work on `s3://` paths. A
@@ -33,7 +33,9 @@ DuckDB is one implementation of the backend port described in
 
 Call `self._query(sql)` or `self._query_one(sql)` from `DuckDbBackendBase`. Each call borrows a
 per-thread pooled, already CONNECTed connection from `QuackConnectionPool`, so they are thread-safe. Do
-not open connections elsewhere.
+not open connections elsewhere. `_query` drops the `LINE 1: ...` query excerpt DuckDB appends to error
+messages, so errors shown to users don't carry SQL. Load a table through `_query_table_response`, which
+turns a catalog failure into a `TableAnalysisError`.
 
 ## 3. One query per stage
 
@@ -45,7 +47,8 @@ the number of files. Keep the same ordering, limits and tie-breakers as the Spar
 ## 4. Per-file failures
 
 A missing or corrupt file fails the whole batch query. On failure, call `self._probe_files(table_name,
-paths, probe_sql)` with a cheap probe (for example `SELECT 1 FROM read_avro([p]) LIMIT 0`), record the
+paths, probe_sql)` with a cheap probe (`avro_probe_sql`, `parquet_probe_sql` or `text_probe_sql` from
+`duckdb_utils.py`), or `self._query_each_file` when each file's rows are needed, record the
 per-file errors where the Spark implementation records them, and rerun the batch over
 `readable_paths`. Probing runs only on the failure path, so the happy path stays one query. If the rerun
 still fails, behave as Spark does when its batch collect fails.

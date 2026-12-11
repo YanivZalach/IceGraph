@@ -1,4 +1,4 @@
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Optional
 
 from backends.duckdb.duckdb_metadata_log import DuckDbMetadataLog
 from backends.duckdb.duckdb_statistics_partitions import DuckDbPartitionStatistics
@@ -40,7 +40,7 @@ class DuckDbStatistics(DuckDbMetadataLog, DuckDbPartitionStatistics, StatisticsP
 
         return before_file
 
-    def read_statistics_paths(self, metadata_file: str, statistics_column: str) -> List[Dict[str, Any]]:
+    def read_statistics_paths(self, metadata_file: str, statistics_column: str) -> list[dict[str, Any]]:
         rows = self._query(f"""
             SELECT list_transform(
                 from_json(content::JSON -> {sql_string(statistics_column)}, '["JSON"]'),
@@ -49,17 +49,12 @@ class DuckDbStatistics(DuckDbMetadataLog, DuckDbPartitionStatistics, StatisticsP
             FROM read_text({sql_string(metadata_file)})
         """)
 
-        return [
-            {"file": metadata_file, statistics_column: None if row["paths"] is None else [{"statistics-path": path} for path in row["paths"]]}
-            for row in rows
-        ]
+        return [_statistics_paths_row(metadata_file, statistics_column, row["paths"]) for row in rows]
 
-    def read_table_statistics_entries(self, metadata_file_to_added_paths: Dict[str, Set[str]]) -> Dict[str, List[Dict[str, Any]]]:
+    def read_table_statistics_entries(self, metadata_file_to_added_paths: dict[str, set[str]]) -> dict[str, list[dict[str, Any]]]:
         metadata_files = list(metadata_file_to_added_paths.keys())
-        wanted = [(metadata_file, path) for metadata_file in metadata_files for path in sorted(metadata_file_to_added_paths[metadata_file])]
-        wanted_values = ", ".join(f"({sql_string(metadata_file)}, {sql_string(path)})" for metadata_file, path in wanted) or "(NULL, NULL)"
         rows = self._query(f"""
-            WITH wanted(file, path) AS (VALUES {wanted_values}),
+            WITH wanted(file, path) AS (VALUES {_wanted_values_sql(metadata_file_to_added_paths)}),
             documents AS (
                 SELECT filename AS file, content::JSON AS document FROM read_text({sql_string_list(metadata_files)})
             ),
@@ -81,9 +76,19 @@ class DuckDbStatistics(DuckDbMetadataLog, DuckDbPartitionStatistics, StatisticsP
             ORDER BY entries.file, entries.position
         """)
 
-        entries_by_file: Dict[str, List[Dict[str, Any]]] = {metadata_file: [] for metadata_file in metadata_files}
+        entries_by_file: dict[str, list[dict[str, Any]]] = {metadata_file: [] for metadata_file in metadata_files}
         for row in rows:
             file = row.pop("file")
             entries_by_file[file].append(row)
 
         return entries_by_file
+
+
+def _statistics_paths_row(metadata_file: str, statistics_column: str, paths: Optional[list[str]]) -> dict[str, Any]:
+    return {"file": metadata_file, statistics_column: None if paths is None else [{"statistics-path": path} for path in paths]}
+
+
+def _wanted_values_sql(metadata_file_to_added_paths: dict[str, set[str]]) -> str:
+    wanted = [(metadata_file, path) for metadata_file, paths in metadata_file_to_added_paths.items() for path in sorted(paths)]
+
+    return ", ".join(f"({sql_string(metadata_file)}, {sql_string(path)})" for metadata_file, path in wanted) or "(NULL, NULL)"

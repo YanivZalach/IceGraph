@@ -1,10 +1,11 @@
 import json
+from dataclasses import dataclass
 from typing import Optional
 
 import arrow
 
 from backends.duckdb.duckdb_metadata_log import DuckDbMetadataLog
-from backends.duckdb.duckdb_utils import UTC_TIMESTAMP_FORMAT, epoch_millis_utc_string, sql_int, sql_string
+from backends.duckdb.duckdb_utils import epoch_millis_utc_string, sql_int, sql_string, utc_cutoff_string
 from backends.ports.snapshots_port import SnapshotLookup, SnapshotMapRow, SnapshotRow, SnapshotsPort
 
 
@@ -20,8 +21,8 @@ class DuckDbSnapshots(DuckDbMetadataLog, SnapshotsPort):
                 operation,
                 summary
             FROM snapshots
-            WHERE make_timestamp(timestamp_ms * 1000) >= TIMESTAMP {sql_string(_utc_cutoff(start_cutoff))}
-                AND make_timestamp(timestamp_ms * 1000) <= TIMESTAMP {sql_string(_utc_cutoff(end_cutoff))}
+            WHERE make_timestamp(timestamp_ms * 1000) >= TIMESTAMP {sql_string(utc_cutoff_string(start_cutoff))}
+                AND make_timestamp(timestamp_ms * 1000) <= TIMESTAMP {sql_string(utc_cutoff_string(end_cutoff))}
             ORDER BY timestamp_ms DESC
             LIMIT {sql_int(max_rows)}
         """)
@@ -75,29 +76,16 @@ class DuckDbSnapshots(DuckDbMetadataLog, SnapshotsPort):
         return row is not None and row["matches"] > 0
 
     def list_snapshot_map(self, table_name: str, before_snapshot_id: Optional[int], max_rows: int) -> list[SnapshotMapRow]:
-        before_filter = ""
-        if before_snapshot_id is not None:
-            before_filter = f"""
-            , before AS (SELECT timestamp_ms FROM snapshots WHERE snapshot_id = {sql_int(before_snapshot_id)})
-            """
-
-        where = ""
-        if before_snapshot_id is not None:
-            where = f"""
-            WHERE snapshots.timestamp_ms < before.timestamp_ms
-                OR (snapshots.timestamp_ms = before.timestamp_ms AND snapshots.snapshot_id < {sql_int(before_snapshot_id)})
-            """
-
-        source = "snapshots, before" if before_snapshot_id is not None else "snapshots"
+        before = _before_clause(before_snapshot_id)
         rows = self._query(f"""
             {self._snapshots_cte(table_name)}
-            {before_filter}
+            {before.cte}
             SELECT
                 {epoch_millis_utc_string("snapshots.timestamp_ms")} AS snapshot_timestamp,
                 snapshots.snapshot_id AS snapshot_id,
                 snapshots.operation AS operation
-            FROM {source}
-            {where}
+            FROM {before.source}
+            {before.where}
             ORDER BY snapshots.timestamp_ms DESC, snapshots.snapshot_id DESC
             LIMIT {sql_int(max_rows)}
         """)
@@ -124,8 +112,25 @@ class DuckDbSnapshots(DuckDbMetadataLog, SnapshotsPort):
         """
 
 
-def _utc_cutoff(cutoff: arrow.Arrow) -> str:
-    return cutoff.to("utc").datetime.strftime(UTC_TIMESTAMP_FORMAT)
+@dataclass(frozen=True)
+class BeforeClause:
+    cte: str
+    source: str
+    where: str
+
+
+def _before_clause(before_snapshot_id: Optional[int]) -> BeforeClause:
+    if before_snapshot_id is None:
+        return BeforeClause(cte="", source="snapshots", where="")
+
+    return BeforeClause(
+        cte=f", before AS (SELECT timestamp_ms FROM snapshots WHERE snapshot_id = {sql_int(before_snapshot_id)})",
+        source="snapshots, before",
+        where=f"""
+            WHERE snapshots.timestamp_ms < before.timestamp_ms
+                OR (snapshots.timestamp_ms = before.timestamp_ms AND snapshots.snapshot_id < {sql_int(before_snapshot_id)})
+        """,
+    )
 
 
 def _summary_map(summary_json: Optional[str]) -> Optional[dict[str, str]]:

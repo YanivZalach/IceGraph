@@ -54,7 +54,11 @@ def nested_columns(iceberg_type: Any, prefix: str) -> dict[int, ColumnInfo]:
     return {}
 
 
+def description_row(name: str, value: str, comment: str = "") -> DescriptionRow:
+    return {"name": name, "value": value, "comment": comment}
+
+
 def describe_partitioning(spec: dict[str, Any] | None, columns: dict[int, ColumnInfo]) -> list[DescriptionRow]:
     fields = [] if spec is None else spec["fields"]
 
-    return [{"name": field["name"], "value": f"{field['transform']}({columns[field['source-id']].path})", "comment": ""} for field in fields]
+    return [description_row(field["name"], f"{field['transform']}({columns[field['source-id']].path})") for field in fields]

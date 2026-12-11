@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from typing import Optional
 
 from backends.duckdb.duckdb_backend_base import DuckDbBackendBase
-from backends.duckdb.duckdb_utils import sql_string, sql_table_name
+from backends.duckdb.duckdb_utils import sql_string
 from backends.errors import TableAnalysisError
 
 
@@ -15,7 +15,7 @@ class MetadataLogEntry:
 
 class DuckDbMetadataLog(DuckDbBackendBase):
     def _current_metadata_location(self, table_name: str) -> str:
-        row = self._query_one(f"SELECT metadata_location FROM iceberg_load_table_response({sql_table_name(table_name)})")
+        row = self._query_table_response(table_name, "metadata_location")
         if row is None or row["metadata_location"] is None:
             raise TableAnalysisError(f"Table '{table_name}' has no current metadata file.")
 
