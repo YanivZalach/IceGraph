@@ -18,6 +18,6 @@ A file written under a partition spec that doesn't partition by a filtered field
 
 ### Large partitions
 
-When a partition has more files than the backend limit (`MAX_PARTITION_FILES_TO_COLLECT`, or `MAX_MANIFESTS_TO_COLLECT` for manifests to read), IceGraph doesn't show a partial result. With a Spark backend, it shows an error with a Spark SQL query you can run in your own Spark session to list every file of the partition from the `files` metadata table at that snapshot. With a DuckDB backend, the error has no query.
+When a partition has more files than the backend limit (`MAX_PARTITION_FILES_TO_COLLECT`, or `MAX_MANIFESTS_TO_COLLECT` for manifests to read), IceGraph doesn't show a partial result. With a Spark backend, it shows an error with a Spark SQL query you can run in your own Spark session to list every file of the partition from the `files` metadata table at that snapshot. With a DuckDB or PyIceberg backend, the error has no query.
 
 Table, snapshot, filter, group-by, and search are stored in the URL, so a partition view can be refreshed or shared. With **Latest**, the URL has no snapshot, so a refreshed or shared link reads the newest snapshot at that time. Select the table name in the top bar to return to the snapshot selection page.

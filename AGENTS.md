@@ -40,7 +40,8 @@ Instructions for coding agents working in IceGraph.
 
 ## Product invariants
 
-- IceGraph is read-only and targets Spark Connect backends with Iceberg Table Versions 1, 2, and 3.
+- IceGraph is read-only and targets Spark Connect, DuckDB (Quack) and PyIceberg backends with Iceberg Table
+  Versions 1, 2, and 3.
 - The backend owns Iceberg interpretation, collection, analysis, and graph normalization.
 - The frontend presents normalized data and must preserve its meaning.
 - Snapshot IDs and other large Iceberg integers must not lose precision.
@@ -190,11 +191,14 @@ the session. Leave the servers running at handoff and say how to stop the sessio
   [`docs/agents/skills/spark-backend/SKILL.md`](docs/agents/skills/spark-backend/SKILL.md)
 - Backend DuckDB conventions, read before writing DuckDB code:
   [`docs/agents/skills/duckdb-backend/SKILL.md`](docs/agents/skills/duckdb-backend/SKILL.md)
+- Backend PyIceberg conventions, read before writing PyIceberg code:
+  [`docs/agents/skills/pyiceberg-backend/SKILL.md`](docs/agents/skills/pyiceberg-backend/SKILL.md)
 - Browser graph-cache contract: [`docs/browser-graph-cache.md`](docs/browser-graph-cache.md)
 - AI assistant mechanism: [`docs/ai-assistant.md`](docs/ai-assistant.md)
 
 `CLAUDE.md` loads this file. `.claude/skills/frontend-smoke-test/SKILL.md`,
-`.claude/skills/spark-backend/SKILL.md` and `.claude/skills/duckdb-backend/SKILL.md` are symlinks to the skills above; Claude Code only discovers
+`.claude/skills/spark-backend/SKILL.md`, `.claude/skills/duckdb-backend/SKILL.md` and
+`.claude/skills/pyiceberg-backend/SKILL.md` are symlinks to the skills above; Claude Code only discovers
 skills at that path, so they are required, not leftovers.
 
 `claude-plugin/skills/icegraph/SKILL.md` is the distributable skill for IceGraph users and is outside

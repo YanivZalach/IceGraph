@@ -1,13 +1,25 @@
 from dataclasses import dataclass
 from typing import Any
 
-from backends.ports.catalog_port import DescriptionRow
+from backends.ports.catalog_port import DescriptionRow, DescriptionSection, TableDescription
+from collectors.utils import normalize_legacy_v1_metadata_dict
+
+DETAILS_SECTION_TITLE = "Detailed Table Information"
 
 
 @dataclass(frozen=True)
 class ColumnInfo:
     path: str
     type_name: str
+
+
+@dataclass(frozen=True)
+class CatalogTableMetadata:
+    location: str
+    properties: dict[str, str]
+    schema: dict[str, Any]
+    partition_spec: dict[str, Any] | None
+    columns: dict[int, ColumnInfo]
 
 
 def type_string(iceberg_type: Any) -> str:
@@ -62,3 +74,57 @@ def describe_partitioning(spec: dict[str, Any] | None, columns: dict[int, Column
     fields = [] if spec is None else spec["fields"]
 
     return [description_row(field["name"], f"{field['transform']}({columns[field['source-id']].path})") for field in fields]
+
+
+def catalog_table_metadata(document: dict[str, Any]) -> CatalogTableMetadata:
+    normalize_legacy_v1_metadata_dict(document)
+    schema = _find_by_id(document.get("schemas", []), "schema-id", document.get("current-schema-id")) or {"type": "struct", "fields": []}
+
+    return CatalogTableMetadata(
+        location=document["location"],
+        properties={key: str(value) for key, value in document.get("properties", {}).items()},
+        schema=schema,
+        partition_spec=_find_by_id(document.get("partition-specs", []), "spec-id", document.get("default-spec-id")),
+        columns=columns_by_id(schema["fields"]),
+    )
+
+
+def describe_table_metadata(table_name: str, metadata: CatalogTableMetadata, include_properties: bool) -> TableDescription:
+    details: DescriptionSection = {"title": DETAILS_SECTION_TITLE, "rows": _detail_rows(table_name, metadata, include_properties)}
+
+    return TableDescription(
+        column_rows=_column_rows(metadata),
+        partition_rows=describe_partitioning(metadata.partition_spec, metadata.columns),
+        sections=[details],
+    )
+
+
+def _find_by_id(candidates: list[dict[str, Any]], id_key: str, wanted_id: Any) -> dict[str, Any] | None:
+    found = None
+    for candidate in candidates:
+        if candidate[id_key] == wanted_id:
+            found = candidate
+            break
+
+    return found
+
+
+def _column_rows(metadata: CatalogTableMetadata) -> list[DescriptionRow]:
+    return [description_row(field["name"], metadata.columns[field["id"]].type_name, field.get("doc") or "") for field in metadata.schema["fields"]]
+
+
+def _detail_rows(table_name: str, metadata: CatalogTableMetadata, include_properties: bool) -> list[DescriptionRow]:
+    rows = [description_row("Name", table_name)]
+    comment = metadata.properties.get("comment")
+    if comment:
+        rows.append(description_row("Comment", comment))
+    rows.append(description_row("Location", metadata.location))
+    rows.append(description_row("Provider", "iceberg"))
+    owner = metadata.properties.get("owner")
+    if owner:
+        rows.append(description_row("Owner", owner))
+    if include_properties:
+        joined = ",".join(f"{key}={value}" for key, value in metadata.properties.items())
+        rows.append(description_row("Table Properties", f"[{joined}]"))
+
+    return rows
