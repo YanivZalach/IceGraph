@@ -40,27 +40,27 @@ const TableDescription = ({ tableName }: TableDescriptionProps) => {
       </p>
     );
 
-  const { spark_schema, spark_partitions, sections, properties, warnings } =
+  const { schema, partitions, sections, properties, warnings } =
     descriptionQuery.data;
 
   return (
     <>
       <MetadataWarnings warnings={warnings} />
-      {spark_schema != null && (
+      {schema != null && (
         <ExpandableSchemaSection
-          ariaLabel="Spark schema"
-          title="Spark Schema"
-          schema={spark_schema}
+          ariaLabel="Schema"
+          title="Schema"
+          schema={schema}
           showIds={false}
         >
           <p className="mt-3 text-sm text-slate-400">
-            {`${String(parseIcebergSchema(spark_schema).fields.length)} top-level columns.`}
+            {`${String(parseIcebergSchema(schema).fields.length)} top-level columns.`}
           </p>
         </ExpandableSchemaSection>
       )}
-      {spark_partitions.length > 0 && (
-        <DescriptionSection title="Spark Partitions">
-          <TableDescriptionRows rows={spark_partitions} />
+      {partitions.length > 0 && (
+        <DescriptionSection title="Partitions">
+          <TableDescriptionRows rows={partitions} />
         </DescriptionSection>
       )}
       {properties !== null && (

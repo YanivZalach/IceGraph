@@ -17,8 +17,8 @@ const tableDescriptionRowsSchema = z.array(
 );
 
 const tableDescriptionSchema = z.object({
-  spark_schema: z.unknown(),
-  spark_partitions: tableDescriptionRowsSchema,
+  schema: z.unknown(),
+  partitions: tableDescriptionRowsSchema,
   sections: z.array(
     z.object({ title: z.string(), rows: tableDescriptionRowsSchema }),
   ),

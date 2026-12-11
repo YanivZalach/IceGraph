@@ -14,29 +14,29 @@ class TableDescriptionCollector(TableAction):
 
     @timed
     def collect(self) -> dict[str, Any]:
-        spark_schema = self._collect_spark_schema()
+        schema = self._collect_schema()
         properties = self._collect_properties()
         description = self._backend.describe_table(self._table_name, include_properties=properties is None)
         sections = list(description.sections)
 
-        if spark_schema is None:
+        if schema is None:
             sections.insert(0, {"title": COLUMNS_SECTION_TITLE, "rows": description.column_rows})
 
         return {
-            "spark_schema": spark_schema,
-            "spark_partitions": description.partition_rows,
+            "schema": schema,
+            "partitions": description.partition_rows,
             "sections": sections,
             "properties": properties,
             "warnings": self._warnings,
         }
 
-    def _collect_spark_schema(self) -> dict[str, Any] | None:
+    def _collect_schema(self) -> dict[str, Any] | None:
         try:
             return self._backend.read_table_schema(self._table_name)
 
         except self._backend.analysis_errors as error:
-            logger.warning(f"[{self._table_name}] Could not read the Spark schema: {error}")
-            self._warnings["spark_schema"] = [f"Could not read the Spark schema, so the columns are shown as Spark describes them: {error}"]
+            logger.warning(f"[{self._table_name}] Could not read the schema: {error}")
+            self._warnings["schema"] = [f"Could not read the schema, so the columns are shown as the backend describes them: {error}"]
 
             return None
 

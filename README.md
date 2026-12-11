@@ -49,13 +49,6 @@ docker run -e DUCKDB_REMOTE=quack:<duckdb-server-ip>:9494 -e DUCKDB_TOKEN=<token
 
 Leave out `DUCKDB_DISABLE_SSL` when the server uses TLS. Quack is new in DuckDB, so bind the server to localhost or put TLS in front of it, and attach the catalogs read-only. A working server setup is in [Docker_Spark_Connect_Iceberg](https://github.com/YanivZalach/Docker_Spark_Connect_Iceberg).
 
-Differences on DuckDB:
-
-- Tables are listed fully qualified (for example `iceberg.default.events`), and only Iceberg tables from attached Iceberg catalogs are visible.
-- The table description shows what Iceberg metadata provides (no Spark-only rows or Metadata Columns).
-- Partition statistics files in ORC format are reported as unreadable files.
-- The partition-files "too many files" error shows no Spark SQL query.
-
 ### Other Spark Connect versions
 
 Clone the repo, update the Spark Connect version in `backend/pyproject.toml`, then build from the project root:

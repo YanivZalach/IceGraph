@@ -22,7 +22,7 @@ IceGraph prepares the graph in place of the snapshot list, so the table's latest
 
 ### Tables IceGraph can't analyze
 
-IceGraph only analyzes Iceberg tables. When the table you entered isn't an Iceberg table, for example a Hive or Parquet table, the snapshot selection page and the Graph view show a single page with the "not an Iceberg table" error at the top. Below the error, IceGraph shows the table's description from Spark's `DESCRIBE FORMATTED` so you can still see what the table is: its Spark schema, its Spark partitions, its table properties, and the detailed table information such as the provider and location. A table that doesn't exist shows Spark's "not found" error instead, without a description.
+IceGraph only analyzes Iceberg tables. When the table you entered isn't an Iceberg table, for example a Hive or Parquet table, the snapshot selection page and the Graph view show a single page with the "not an Iceberg table" error at the top. Below the error, IceGraph shows the table's description from Spark's `DESCRIBE FORMATTED` so you can still see what the table is: its schema, its partitions, its table properties, and the detailed table information such as the provider and location. A table that doesn't exist shows Spark's "not found" error instead, without a description.
 
 If Spark can describe the table but can't read its schema or its table properties, for example a view over a table that was dropped, a Warning above the description shows Spark's error. The description still appears: without a readable schema, the columns are listed as Spark describes them, in a Columns section, and without readable properties, they appear as Spark's single raw Table Properties row.
 

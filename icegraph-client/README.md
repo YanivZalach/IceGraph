@@ -16,7 +16,7 @@ pip install icegraph-client==<version>
 icegraph --base-url http://<icegraph-server-host> tables
 icegraph --base-url http://<icegraph-server-host> snapshots <database.table> [--before-snapshot-id ID]
 icegraph --base-url http://<icegraph-server-host> metadata <database.table>
-icegraph --base-url http://<icegraph-server-host> sparkdesc <database.table>
+icegraph --base-url http://<icegraph-server-host> describe <database.table>
 icegraph --base-url http://<icegraph-server-host> graph <database.table> [--start-snapshot-id ID] [--end-snapshot-id ID]
 ```
 
@@ -28,7 +28,7 @@ Each command prints its result as JSON on stdout; status messages go to stderr, 
 
 `metadata` returns the table's latest metadata, plus `warnings`, which maps a source to a list of messages and is empty when there are none. For example, it warns when the table uses an Iceberg format version other than 1, 2, or 3, which IceGraph doesn't fully support yet.
 
-`sparkdesc` returns Spark's description of any table Spark can resolve, Iceberg or not, as `{"spark_schema": {...}, "spark_partitions": [...], "sections": [...], "properties": {...}, "warnings": {...}}`. Use it when another command reports that the table is not an Iceberg table.
+`describe` returns the backend's description of any table it can resolve, as `{"schema": {...}, "partitions": [...], "sections": [...], "properties": {...}, "warnings": {...}}`. Use it when another command reports that the table is not an Iceberg table. A Spark backend also describes non-Iceberg tables; a DuckDB backend describes Iceberg tables from their metadata.
 
 ## Python
 
