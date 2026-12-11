@@ -3,11 +3,11 @@ import json
 import secrets
 import threading
 import traceback
-from backends.backend_provider import backend_analysis_errors, get_backend
 from concurrent.futures import ThreadPoolExecutor
 
 from flask import copy_current_request_context
 
+from backends.backend_provider import backend_analysis_errors, get_backend
 from constants import JOB_TOKEN_FIELD
 from env import Env
 from icegraph_logger import logger

@@ -2,13 +2,13 @@ import os
 import sys
 import threading
 import traceback
-from backends.backend_provider import backend_analysis_errors, close_backend, get_backend, validate_backend_settings
 from pathlib import Path
 
 from flask import Flask, Response, jsonify, request, send_from_directory
 from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 
 from assistant.assistant_routes import assistant_blueprint, assistant_jobs
+from backends.backend_provider import backend_analysis_errors, close_backend, get_backend, validate_backend_settings
 from base_classes.utils import collect_graph_metadata_file, verify_iceberg_table
 from env import Env
 from graph.graph_routes import graph_blueprint, graph_jobs

@@ -7,9 +7,9 @@ from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
 from pyspark.sql.types import BinaryType, IntegerType, LongType, MapType, StringType, StructField, StructType
 
-from backends.ports.manifests_port import DataFileRow, DataFilesResult, ManifestToRead
-from backends.spark.spark_utils import IsolatedRead, read_isolated, with_row_id_inheritance
+from backends.ports.data_files_port import DataFileRow, DataFilesPort, DataFilesResult, ManifestToRead
 from backends.spark.spark_backend_base import SparkBackendBase
+from backends.spark.spark_utils import IsolatedRead, read_isolated, with_row_id_inheritance
 
 MANIFEST_READ_WORKERS = 8
 
@@ -59,7 +59,7 @@ class _UnionedEntries:
     manifest_errors: dict[str, list[str]]
 
 
-class SparkDataFiles(SparkBackendBase):
+class SparkDataFiles(SparkBackendBase, DataFilesPort):
     def read_data_files(self, table_name: str, manifests: list[ManifestToRead], limit: int) -> DataFilesResult:
         unioned = self._collect_data_files_from_manifests(table_name, manifests)
         try:

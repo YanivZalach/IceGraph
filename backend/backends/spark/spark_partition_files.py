@@ -12,8 +12,8 @@ from backends.ports.partition_files_port import (
     PartitionMetadataFile,
     SnapshotTimestamp,
 )
-from backends.spark.spark_utils import MANIFEST_ENTRY_STATUS_DELETED, with_row_id_inheritance
 from backends.spark.spark_backend_base import SparkBackendBase
+from backends.spark.spark_utils import MANIFEST_ENTRY_STATUS_DELETED, with_row_id_inheritance
 from icegraph_logger import logger
 
 FIELD_SUMMARY_SCHEMA = StructType(

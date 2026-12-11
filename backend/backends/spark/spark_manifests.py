@@ -6,8 +6,8 @@ from pyspark.sql import functions as F
 from pyspark.sql.types import LongType, StringType, StructField, StructType
 
 from backends.ports.manifests_port import ManifestRow, ManifestsPort, ManifestsResult, SnapshotManifestList
+from backends.spark.spark_backend_base import SparkBackendBase
 from backends.spark.spark_utils import read_isolated
-from backends.spark.spark_data_files import SparkDataFiles
 
 SNAPSHOT_TO_TIMESTAMP_SCHEMA = StructType(
     [
@@ -40,7 +40,7 @@ class _UnionedManifests:
     snapshot_errors: dict[int, list[str]]
 
 
-class SparkManifests(SparkDataFiles, ManifestsPort):
+class SparkManifests(SparkBackendBase, ManifestsPort):
     def read_manifests(
         self,
         table_name: str,

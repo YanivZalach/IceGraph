@@ -10,6 +10,8 @@ from icegraph_logger import logger
 from extractors.metadata_log_entries_extractor import MetadataLogEntriesExtractor
 from base_classes.utils import epoch_millis_to_arrow_utc, timed, to_arrow_utc
 
+PARENT_MANIFEST_LIST_WARNING = "Failed to load parent manifest list for snapshot {parent_id} . Likely already cleaned up, which is expected"
+
 
 @dataclass
 class SearchCutoff:
@@ -126,15 +128,12 @@ def _get_ignore_manifests_from(table_name: str, parent_id: Optional[int]) -> Opt
     try:
         parent_manifest_list = get_backend().find_manifest_list(table_name, parent_id)
 
-        if not parent_manifest_list:
-            raise ValueError(f"Parent snapshot {parent_id} has no manifest list")
-
-        return parent_manifest_list
-
     except Exception:
-        logger.warning(
-            f"[{table_name}] Failed to load parent manifest list for snapshot {parent_id} . Likely already cleaned up, which is expected",
-            exc_info=True,
-        )
+        logger.warning(f"[{table_name}] {PARENT_MANIFEST_LIST_WARNING.format(parent_id=parent_id)}", exc_info=True)
 
         return None
+
+    if not parent_manifest_list:
+        logger.warning(f"[{table_name}] {PARENT_MANIFEST_LIST_WARNING.format(parent_id=parent_id)}")
+
+    return parent_manifest_list or None

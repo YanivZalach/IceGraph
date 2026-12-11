@@ -1,4 +1,4 @@
-from typing import Any, Dict, List, Optional, Set
+from typing import Any, Optional
 
 from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
@@ -9,9 +9,9 @@ from backends.ports.statistics_port import (
     PartitionStatisticsSource,
     StatisticsPort,
 )
-from backends.spark.spark_utils import read_isolated
 from backends.spark.spark_backend_base import SparkBackendBase
 from backends.spark.spark_statistics_utils import join_statistics, sample_partitions, summarize_partition_statistics
+from backends.spark.spark_utils import read_isolated
 from icegraph_logger import logger
 
 TABLE_STATISTICS_COLUMN = "statistics"
@@ -61,13 +61,13 @@ class SparkStatistics(SparkBackendBase, StatisticsPort):
 
         return row.file if row else None
 
-    def read_statistics_paths(self, metadata_file: str, statistics_column: str) -> List[Dict[str, Any]]:
+    def read_statistics_paths(self, metadata_file: str, statistics_column: str) -> list[dict[str, Any]]:
         statistics_paths_schema = StructType([StructField(statistics_column, ArrayType(StructType([StructField("statistics-path", StringType())])))])
         rows = self._read_metadata_statistics([metadata_file], statistics_column, statistics_paths_schema).collect()
 
         return [row.asDict(recursive=True) for row in rows]
 
-    def read_table_statistics_entries(self, metadata_file_to_added_paths: Dict[str, Set[str]]) -> Dict[str, List[Dict[str, Any]]]:
+    def read_table_statistics_entries(self, metadata_file_to_added_paths: dict[str, set[str]]) -> dict[str, list[dict[str, Any]]]:
         rows = self._read_metadata_statistics(
             list(metadata_file_to_added_paths.keys()),
             TABLE_STATISTICS_COLUMN,
@@ -80,35 +80,36 @@ class SparkStatistics(SparkBackendBase, StatisticsPort):
     def read_partition_statistics(
         self,
         table_name: str,
-        sources: List[PartitionStatisticsSource],
+        sources: list[PartitionStatisticsSource],
         include_samples: bool,
         max_sample_rows: int,
     ) -> PartitionStatisticsReadResult:
-        result = PartitionStatisticsReadResult()
+        file_errors: dict[str, str] = {}
         try:
-            statistics_df = self._build_partition_statistics_df(table_name, sources, include_samples, max_sample_rows, result)
-            result.rows = [row.asDict(recursive=True) for row in statistics_df.collect()]
+            statistics_df = self._build_partition_statistics_df(table_name, sources, include_samples, max_sample_rows, file_errors)
+            rows = [row.asDict(recursive=True) for row in statistics_df.collect()]
 
         except Exception as e:
             logger.error(f"[{table_name}] Partition statistics batch read error", exc_info=True)
-            result.batch_error = str(e)
 
-        return result
+            return PartitionStatisticsReadResult(rows=[], file_errors=file_errors, batch_error=str(e))
+
+        return PartitionStatisticsReadResult(rows=rows, file_errors=file_errors)
 
     def _build_partition_statistics_df(
         self,
         table_name: str,
-        sources: List[PartitionStatisticsSource],
+        sources: list[PartitionStatisticsSource],
         include_samples: bool,
         max_sample_rows: int,
-        result: PartitionStatisticsReadResult,
+        file_errors: dict[str, str],
     ) -> DataFrame:
         summaries_df = None
         samples_df = None
         for source in sources:
             isolated = read_isolated(table_name, source.file_path, lambda: self._read_partition_statistics_file(source))
             if isolated.data is None:
-                result.file_errors[source.file_path] = isolated.error
+                file_errors[source.file_path] = isolated.error
                 continue
 
             source_df = isolated.data
@@ -126,10 +127,10 @@ class SparkStatistics(SparkBackendBase, StatisticsPort):
 
     def _read_metadata_statistics(
         self,
-        metadata_files: List[str],
+        metadata_files: list[str],
         statistics_column: str,
         schema: StructType,
-        metadata_file_to_added_paths: Optional[Dict[str, Set[str]]] = None,
+        metadata_file_to_added_paths: Optional[dict[str, set[str]]] = None,
     ) -> DataFrame:
         statistics_df = None
         for metadata_file in metadata_files:
@@ -151,5 +152,5 @@ class SparkStatistics(SparkBackendBase, StatisticsPort):
         )
 
     @staticmethod
-    def _keep_added_paths(df: DataFrame, statistics_column: str, added_paths: List[str]) -> DataFrame:
+    def _keep_added_paths(df: DataFrame, statistics_column: str, added_paths: list[str]) -> DataFrame:
         return df.withColumn(statistics_column, F.filter(statistics_column, lambda entry: entry["statistics-path"].isin(added_paths)))

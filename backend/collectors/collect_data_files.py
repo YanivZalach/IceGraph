@@ -1,7 +1,7 @@
 from dataclasses import dataclass
 from typing import Any, Dict, List, Optional
 
-from backends.ports.manifests_port import DataFileRow, ManifestToRead
+from backends.ports.data_files_port import DataFileRow, ManifestToRead
 from base_classes.base_file import BaseFile, HiddenFile
 from collectors.collect_manifests import ManifestRecord
 from collectors.collector import Collector, FilesCollection

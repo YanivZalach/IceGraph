@@ -1,16 +1,8 @@
-from dataclasses import dataclass
-
-from backends.ports.partition_files_port import PartitionEntryRow, PartitionFieldValue, PartitionManifestRead
+from backends.ports.partition_files_port import PartitionEntriesRead, PartitionFieldValue, PartitionManifestRead
 from base_classes.table_action import TableAction
 from base_classes.utils import timed
 from partition_files.constants import PARTITION_MATCH_MATCHED, PARTITION_MATCH_UNDECIDED
 from partition_files.manifest_pruning import ManifestCandidate
-
-
-@dataclass(frozen=True)
-class PartitionEntries:
-    rows: list[PartitionEntryRow]
-    manifest_errors: dict[str, list[str]]
 
 
 class PartitionEntriesCollector(TableAction):
@@ -20,11 +12,10 @@ class PartitionEntriesCollector(TableAction):
         self._limit = limit
 
     @timed
-    def collect(self) -> PartitionEntries:
+    def collect(self) -> PartitionEntriesRead:
         manifest_reads = [self._manifest_read(manifest) for manifest in self._manifests]
-        entries = self._backend.read_partition_entries(self._table_name, manifest_reads, self._limit)
 
-        return PartitionEntries(rows=entries.rows, manifest_errors=entries.manifest_errors)
+        return self._backend.read_partition_entries(self._table_name, manifest_reads, self._limit)
 
     @staticmethod
     def _manifest_read(manifest: ManifestCandidate) -> PartitionManifestRead:
