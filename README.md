@@ -10,7 +10,7 @@ Product page: [https://yanivzalach.github.io/IceGraph-Site/](https://yanivzalach
 
 Look at Live Demo! [https://yanivzalach.github.io/IceGraph/](https://yanivzalach.github.io/IceGraph/)
 
-> **Opinionated Design**: IceGraph targets exactly two backends: a **Spark Connect** server or a **DuckDB** server (Quack protocol). The backend owns the catalogs and storage credentials, so IceGraph needs only one connection URL.
+> **Opinionated Design**: IceGraph targets exactly three backends: a **Spark Connect** server, a **DuckDB** server (Quack protocol), or a **PyIceberg** catalog read from the machine IceGraph runs on. Spark Connect and DuckDB own the catalogs and storage credentials, so IceGraph needs only one connection URL. PyIceberg needs the catalog settings in IceGraph's environment.
 
 > **Iceberg Format Versions**: IceGraph supports Iceberg format versions 1, 2, and 3.
 
@@ -26,7 +26,7 @@ Look at Live Demo! [https://yanivzalach.github.io/IceGraph/](https://yanivzalach
 * **Python Client & CLI** — Script access to tables, snapshots, and the metadata graph via `icegraph-client`. See the [Python Client & CLI section of the docs](https://yanivzalach.github.io/IceGraph/docs) for details.
 
 
-> **Recommended**: In production, use a user with read-only permissions for the Spark Connect server, or a read-only setup on the DuckDB server, for extra peace of mind.
+> **Recommended**: In production, use a user with read-only permissions for the Spark Connect server, a read-only setup on the DuckDB server, or read-only catalog and storage credentials for PyIceberg, for extra peace of mind.
 
 
 ## Quick Start Using Docker
@@ -48,6 +48,22 @@ docker run -e DUCKDB_REMOTE=quack:<duckdb-server-ip>:9494 -e DUCKDB_TOKEN=<token
 ```
 
 Leave out `DUCKDB_DISABLE_SSL` when the server uses TLS. Quack is new in DuckDB, so bind the server to localhost or put TLS in front of it, and attach the catalogs read-only. A working server setup is in [Docker_Spark_Connect_Iceberg](https://github.com/YanivZalach/Docker_Spark_Connect_Iceberg).
+
+### PyIceberg
+
+PyIceberg reads the catalog and the table files from the machine IceGraph runs on, so there is no engine server. Set `PYICEBERG_CATALOG_NAME` to the catalog's name and configure that catalog with PyIceberg's own `PYICEBERG_CATALOG__<NAME>__<PROPERTY>` variables. The image includes the REST, SQL, Glue and Hive catalogs. For example, a REST catalog over S3:
+
+```bash
+docker run -e PYICEBERG_CATALOG_NAME=prod \
+  -e PYICEBERG_CATALOG__PROD__TYPE=rest \
+  -e PYICEBERG_CATALOG__PROD__URI=https://<rest-catalog-host> \
+  -e PYICEBERG_CATALOG__PROD__S3__ACCESS_KEY_ID=<key> \
+  -e PYICEBERG_CATALOG__PROD__S3__SECRET_ACCESS_KEY=<secret> \
+  -e PYICEBERG_CATALOG__PROD__S3__REGION=<region> \
+  -p 5050:5050 yanivzalach/icegraph:latest
+```
+
+Table names are `<namespace>.<table>`, without the catalog name. The property names are in the [PyIceberg configuration docs](https://py.iceberg.apache.org/configuration/). HDFS needs Java, Hadoop and `libhdfs` on the machine, which the image doesn't include, so build your own image on top of it or run IceGraph outside Docker.
 
 ### Other Spark Connect versions
 
@@ -111,7 +127,7 @@ contribution and licensing process.
 
 - pnpm 11.24.0, installed directly, or Corepack for managing the pinned pnpm version
 - UV (python)
-- A Spark Connect server or a DuckDB 2.x Quack server (Quick setup for both using https://github.com/YanivZalach/Docker_Spark_Connect_Iceberg)
+- A Spark Connect server, a DuckDB 2.x Quack server, or an Iceberg catalog PyIceberg can reach (Quick setup for all three using https://github.com/YanivZalach/Docker_Spark_Connect_Iceberg)
 
 ### 1. Setup
 
@@ -148,7 +164,20 @@ DUCKDB_TOKEN=<token>
 DUCKDB_DISABLE_SSL=true
 ```
 
-Set either `SPARK_REMOTE` or `DUCKDB_REMOTE`, not both. IceGraph refuses to start when neither or both are set.
+Or, for a PyIceberg catalog read directly from this machine:
+
+```
+PYICEBERG_CATALOG_NAME=local
+PYICEBERG_CATALOG__LOCAL__TYPE=rest
+PYICEBERG_CATALOG__LOCAL__URI=http://localhost:8181
+PYICEBERG_CATALOG__LOCAL__S3__ENDPOINT=http://localhost:8333
+PYICEBERG_CATALOG__LOCAL__S3__ACCESS_KEY_ID=admin
+PYICEBERG_CATALOG__LOCAL__S3__SECRET_ACCESS_KEY=password
+PYICEBERG_CATALOG__LOCAL__S3__REGION=us-east-1
+PYICEBERG_CATALOG__LOCAL__S3__PATH_STYLE_ACCESS=true
+```
+
+Set exactly one of `SPARK_REMOTE`, `DUCKDB_REMOTE` and `PYICEBERG_CATALOG_NAME`. IceGraph refuses to start when none or more than one is set.
 
 The supported environment variables, their defaults, and their descriptions are defined in the [`Env` class](backend/env.py).
 

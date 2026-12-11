@@ -8,10 +8,10 @@ load_dotenv()
 class Env:
     """Application settings loaded from environment variables."""
 
-    # Spark Connect URL of the Spark backend, such as sc://host:15002. Set this or DUCKDB_REMOTE, not both.
+    # Spark Connect URL of the Spark backend, such as sc://host:15002. Set only one of SPARK_REMOTE, DUCKDB_REMOTE and PYICEBERG_CATALOG_NAME.
     SPARK_REMOTE: str = os.getenv("SPARK_REMOTE", "").strip()
 
-    # Quack URL of the DuckDB server for the DuckDB backend, such as quack:host:9494. Set this or SPARK_REMOTE, not both.
+    # Quack URL of the DuckDB server for the DuckDB backend, such as quack:host:9494. Set only one of SPARK_REMOTE, DUCKDB_REMOTE and PYICEBERG_CATALOG_NAME.
     DUCKDB_REMOTE: str = os.getenv("DUCKDB_REMOTE", "").strip()
 
     # Token the DuckDB server expects from Quack clients. Empty sends no token.
@@ -19,6 +19,9 @@ class Env:
 
     # Whether the Quack connection to the DuckDB server uses plain HTTP instead of TLS.
     DUCKDB_DISABLE_SSL: bool = os.getenv("DUCKDB_DISABLE_SSL", "false").lower() == "true"
+
+    # Name of the PyIceberg catalog the PyIceberg backend reads, configured through PyIceberg's own PYICEBERG_CATALOG__<NAME>__<PROPERTY> variables or .pyiceberg.yaml. Set only one of SPARK_REMOTE, DUCKDB_REMOTE and PYICEBERG_CATALOG_NAME.
+    PYICEBERG_CATALOG_NAME: str = os.getenv("PYICEBERG_CATALOG_NAME", "").strip()
 
     # Maximum number of graphs to compute in parallel.
     MAX_NUMBER_OF_GRAPHS_TO_COMPUTE: int = int(os.getenv("MAX_NUMBER_OF_GRAPHS_TO_COMPUTE", "15"))

@@ -12,7 +12,7 @@ Introduce no service or infrastructure component unless the feature is impossibl
 
 ## 3. Simple deployment
 
-One backend connection setting is the only mandatory backend runtime configuration: `SPARK_REMOTE` for Spark Connect or `DUCKDB_REMOTE` for a DuckDB Quack server (with its `DUCKDB_TOKEN` and `DUCKDB_DISABLE_SSL` options), never both. Catalogs and storage credentials live on the backend, never in IceGraph. Other backend runtime tunables are defined in `backend/env.py` with defaults and can be overridden via environment variables. Frontend build settings remain in the frontend toolchain. One Docker image serves both frontend and backend; no second service to provision or wire up.
+One backend setting is the only mandatory backend runtime configuration: `SPARK_REMOTE` for Spark Connect, `DUCKDB_REMOTE` for a DuckDB Quack server (with its `DUCKDB_TOKEN` and `DUCKDB_DISABLE_SSL` options), or `PYICEBERG_CATALOG_NAME` for a PyIceberg catalog, never more than one. With Spark Connect and DuckDB, catalogs and storage credentials live on the backend server, never in IceGraph. PyIceberg has no server: it reads tables from the machine IceGraph runs on, so its catalog and storage settings are PyIceberg's own configuration (`PYICEBERG_CATALOG__<NAME>__<PROPERTY>` environment variables or `.pyiceberg.yaml`) in IceGraph's environment, and IceGraph only reads through them. Other backend runtime tunables are defined in `backend/env.py` with defaults and can be overridden via environment variables. Frontend build settings remain in the frontend toolchain. One Docker image serves both frontend and backend; no second service to provision or wire up.
 
 ## 4. The process is disposable
 

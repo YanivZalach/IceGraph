@@ -94,11 +94,11 @@ etc.) go to stderr, so stdout is always safe to parse directly.
   `warnings`, which maps a source to messages, such as a warning that only format versions 1, 2, and 3
   are currently supported.
 - `describe <table>` → `{schema, partitions, sections, properties, warnings}` for any table the
-  backend can resolve. A Spark backend also describes non-Iceberg tables; a DuckDB backend describes
-  Iceberg tables from their metadata. Use it when another command reports that the table is not an
+  backend can resolve. A Spark backend also describes non-Iceberg tables; a DuckDB or PyIceberg backend
+  describes Iceberg tables from their metadata. Use it when another command reports that the table is not an
   Iceberg table. The content is backend-specific. `schema` is the table schema in the Iceberg schema
   JSON layout (`struct`/`list`/`map`, `required`, `doc`): with Spark, Spark type names (`int`,
-  `bigint`, `timestamp`, ...) without field IDs; with DuckDB, the Iceberg schema from the metadata.
+  `bigint`, `timestamp`, ...) without field IDs; with DuckDB or PyIceberg, the Iceberg schema from the metadata.
   `partitions` lists the partitions as `[{name, value, comment}]`, empty when unpartitioned.
   `sections` lists the other description sections (with Spark, those of `DESCRIBE FORMATTED`) as
   `{title, rows: [{name, value, comment}]}`, and `properties` maps table property keys to values.

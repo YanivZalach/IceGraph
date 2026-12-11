@@ -10,7 +10,8 @@ from backends.duckdb.duckdb_partition_files_sql import (
     build_fields_sql,
     partition_metadata_sql,
 )
-from backends.duckdb.duckdb_utils import avro_probe_sql, map_to_key_value_list, sql_string, sql_string_list, to_spark_binary
+from backends.duckdb.duckdb_utils import avro_probe_sql, sql_string, sql_string_list
+from backends.port_values import map_to_key_value_list, to_spark_binary
 from backends.ports.partition_files_port import (
     ManifestListEntry,
     PartitionEntriesRead,

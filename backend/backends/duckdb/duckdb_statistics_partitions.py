@@ -10,7 +10,8 @@ from backends.duckdb.duckdb_statistics_sql import (
     StatisticsQuery,
     build_statistics_sql,
 )
-from backends.duckdb.duckdb_utils import parquet_probe_sql, sql_string, sql_string_list, to_spark_value
+from backends.duckdb.duckdb_utils import parquet_probe_sql, sql_string, sql_string_list
+from backends.port_values import to_spark_value
 from backends.ports.statistics_port import PartitionStatisticsReadResult, PartitionStatisticsRow, PartitionStatisticsSource
 from icegraph_logger import logger
 
