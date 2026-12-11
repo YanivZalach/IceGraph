@@ -6,8 +6,8 @@ import traceback
 from concurrent.futures import ThreadPoolExecutor
 
 from flask import copy_current_request_context
-from pyspark.errors import AnalysisException
 
+from backends.backend_provider import backend_analysis_errors, get_backend
 from constants import JOB_TOKEN_FIELD
 from env import Env
 from icegraph_logger import logger
@@ -93,8 +93,8 @@ class PartitionFilesJobs:
             logger.warning(f"Partition files job {job_id} reached its limit: {e}")
             self._safe_update_job(job_id, status="failed", error=str(e), **{SPARK_SQL_FIELD: e.spark_sql})
 
-        except AnalysisException as e:
-            logger.error(f"Spark Error in partition files job {job_id}: {e}\n{traceback.format_exc()}")
+        except backend_analysis_errors() as e:
+            logger.error(f"{get_backend().name} Error in partition files job {job_id}: {e}\n{traceback.format_exc()}")
             self._safe_update_job(job_id, status="failed", error=str(e))
 
         except Exception as e:

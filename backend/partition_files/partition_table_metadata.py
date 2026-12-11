@@ -2,11 +2,7 @@ import json
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from pyspark.sql import Column
-from pyspark.sql import functions as F
-from pyspark.sql.types import ArrayType, LongType, MapType, StringType, StructField, StructType
-
-from base_classes.spark_table_action import SparkTableAction
+from base_classes.table_action import TableAction
 from base_classes.utils import collect_graph_metadata_file, timed
 from collectors.utils import normalize_legacy_v1_metadata_dict
 from partition_files.constants import (
@@ -16,9 +12,6 @@ from partition_files.constants import (
     MISSING_SNAPSHOT_ERROR,
 )
 from partition_files.utils import format_epoch_millis
-
-METADATA_SPEC_KEYS = ["format-version", "partition-specs", "partition-spec", "default-spec-id", "schemas", "schema", "current-schema-id"]
-SNAPSHOT_TIMESTAMPS_SCHEMA = ArrayType(StructType([StructField("snapshot-id", LongType()), StructField("timestamp-ms", LongType())]))
 
 
 @dataclass(frozen=True)
@@ -45,7 +38,7 @@ class PartitionTableMetadata:
     snapshot_timestamps: dict[int, str]
 
 
-class PartitionTableMetadataReader(SparkTableAction):
+class PartitionTableMetadataReader(TableAction):
     def __init__(self, table_name: str, snapshot_id: Optional[int]):
         super().__init__(table_name)
         self._snapshot_id = snapshot_id
@@ -53,7 +46,7 @@ class PartitionTableMetadataReader(SparkTableAction):
     @timed
     def read(self) -> PartitionTableMetadata:
         metadata_path = collect_graph_metadata_file(self._table_name, None)
-        metadata_row = self._metadata_row_df(metadata_path).first()
+        metadata_row = self._backend.read_partition_table_metadata(metadata_path, self._snapshot_id)
 
         if metadata_row.snapshot is None:
             if self._snapshot_id is None:
@@ -64,7 +57,7 @@ class PartitionTableMetadataReader(SparkTableAction):
         if not snapshot.get("manifest-list"):
             raise ValueError(INLINE_MANIFESTS_ERROR.format(snapshot_id=snapshot["snapshot-id"]))
 
-        metadata = {key: json.loads(value) for key, value in (metadata_row.metadata or {}).items() if value is not None}
+        metadata = {key: json.loads(value) for key, value in metadata_row.metadata.items() if value is not None}
         normalize_legacy_v1_metadata_dict(metadata)
 
         return PartitionTableMetadata(
@@ -73,30 +66,8 @@ class PartitionTableMetadataReader(SparkTableAction):
             schemas=metadata.get("schemas") or [],
             current_schema_id=metadata.get("current-schema-id", 0),
             snapshot=snapshot,
-            snapshot_timestamps={
-                entry["snapshot-id"]: format_epoch_millis(entry["timestamp-ms"]) for entry in metadata_row.snapshot_timestamps or []
-            },
+            snapshot_timestamps={entry["snapshot_id"]: format_epoch_millis(entry["timestamp_ms"]) for entry in metadata_row.snapshot_timestamps},
         )
-
-    def _metadata_row_df(self, metadata_path: str):
-        metadata = F.col("metadata")
-        snapshots = F.from_json(metadata.getItem("snapshots"), ArrayType(StringType()))
-        snapshot_id = F.col("current_snapshot_id") if self._snapshot_id is None else F.lit(str(self._snapshot_id))
-
-        return (
-            self._spark.read.text(metadata_path, wholetext=True)
-            .select(F.from_json("value", MapType(StringType(), StringType())).alias("metadata"))
-            .withColumn("current_snapshot_id", metadata.getItem("current-snapshot-id"))
-            .select(
-                F.map_filter(metadata, lambda key, _value: key.isin(METADATA_SPEC_KEYS)).alias("metadata"),
-                F.get(F.filter(snapshots, lambda snapshot: self._snapshot_id_of(snapshot) == snapshot_id), 0).alias("snapshot"),
-                F.from_json(metadata.getItem("snapshots"), SNAPSHOT_TIMESTAMPS_SCHEMA).alias("snapshot_timestamps"),
-            )
-        )
-
-    @staticmethod
-    def _snapshot_id_of(snapshot: Column) -> Column:
-        return F.get_json_object(snapshot, "$['snapshot-id']")
 
     @staticmethod
     def _parse_specs(raw_specs: list[dict[str, Any]]) -> dict[int, PartitionSpec]:

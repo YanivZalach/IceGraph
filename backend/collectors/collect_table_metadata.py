@@ -2,16 +2,13 @@ import json
 from dataclasses import dataclass
 from typing import Any, Optional
 
-from pyspark.sql import Column, DataFrame, Row
-from pyspark.sql import functions as F
-from pyspark.sql.types import ArrayType, LongType, MapType, StringType
-
+from backends.backend_provider import get_backend
+from backends.ports.metadata_port import TableMetadataRead
 from base_classes.utils import collect_graph_metadata_file, format_snapshot_summary, timed
 from collectors.collect_partition_statistics import CollectPartitionStatistics, PartitionStatisticsFileRecord
 from collectors.utils import normalize_legacy_v1_metadata_dict
 from constants import SUPPORTED_FORMAT_VERSIONS, UNSUPPORTED_FORMAT_VERSION_WARNING
 from graph_normalizer.utils import to_json_safe
-from spark_connect import open_spark_connect_session
 
 
 def collect_format_version_warnings(metadata: dict[str, Any]) -> dict[str, list[str]]:
@@ -29,7 +26,6 @@ def collect_format_version_warnings(metadata: dict[str, Any]) -> dict[str, list[
     }
 
 
-METADATA_LOG_FIELDS = ["snapshots", "metadata-log", "snapshot-log"]
 STRING_METADATA_FIELDS = {"location", "table-uuid"}
 
 
@@ -52,7 +48,7 @@ class TableMetadataCollector:
         return {**metadata, "warnings": collect_format_version_warnings(metadata)}
 
     def collect(self, metadata_path: str, partition_statistics_files: list[PartitionStatisticsFileRecord] | None = None) -> dict[str, Any]:
-        metadata_row = self._read_metadata_row(metadata_path)
+        metadata_row = get_backend().read_table_metadata(self._table_name, metadata_path)
         self.snapshot_row_lineage_by_id = self._build_snapshot_row_lineage_by_id(metadata_row)
 
         metadata = {key: self._parse_metadata_value(key, value) for key, value in metadata_row.metadata.items()}
@@ -111,46 +107,10 @@ class TableMetadataCollector:
 
         return statistics_file
 
-    def _read_metadata_row(self, metadata_path: str) -> Row:
-        metadata_without_logs = F.map_filter("metadata", lambda key, value: ~key.isin(METADATA_LOG_FIELDS))
-        current_snapshot = F.get(F.filter("snapshots", self._is_current_snapshot), 0)
-        snapshot_row_lineage = F.transform("snapshots", self._snapshot_row_lineage_column)
-
-        metadata_row_df = self._metadata_df(metadata_path).select(
-            metadata_without_logs.alias("metadata"),
-            current_snapshot.alias("current_snapshot"),
-            snapshot_row_lineage.alias("snapshot_row_lineage"),
-        )
-
-        return metadata_row_df.first()
-
     @staticmethod
-    def _metadata_df(metadata_path: str) -> DataFrame:
-        metadata_text_df = open_spark_connect_session().read.text(metadata_path, wholetext=True)
-        parsed_metadata_df = metadata_text_df.select(F.from_json("value", MapType(StringType(), StringType())).alias("metadata"))
-
-        return parsed_metadata_df.select(
-            "metadata",
-            F.from_json(F.col("metadata")["snapshots"], ArrayType(StringType())).alias("snapshots"),
-        )
-
-    @staticmethod
-    def _is_current_snapshot(snapshot: Column) -> Column:
-        return F.get_json_object(snapshot, "$['snapshot-id']") == F.col("metadata")["current-snapshot-id"]
-
-    @staticmethod
-    def _snapshot_row_lineage_column(snapshot: Column) -> Column:
-        return F.struct(
-            F.get_json_object(snapshot, "$['snapshot-id']").cast(LongType()).alias("snapshot_id"),
-            F.get_json_object(snapshot, "$['first-row-id']").cast(LongType()).alias("first_row_id"),
-            F.get_json_object(snapshot, "$['added-rows']").cast(LongType()).alias("added_rows"),
-        )
-
-    @staticmethod
-    def _build_snapshot_row_lineage_by_id(metadata_row: Row) -> dict[int, SnapshotRowLineage]:
+    def _build_snapshot_row_lineage_by_id(metadata_row: TableMetadataRead) -> dict[int, SnapshotRowLineage]:
         return {
-            snapshot.snapshot_id: SnapshotRowLineage(snapshot.first_row_id, snapshot.added_rows)
-            for snapshot in metadata_row.snapshot_row_lineage or []
+            snapshot.snapshot_id: SnapshotRowLineage(snapshot.first_row_id, snapshot.added_rows) for snapshot in metadata_row.snapshot_row_lineage
         }
 
     @staticmethod

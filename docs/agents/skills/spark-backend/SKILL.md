@@ -9,6 +9,10 @@ IceGraph talks to Spark through Spark Connect. The client only builds plans; wor
 when the plan is analyzed or executed. Every server round trip costs latency, and every action costs a
 Spark job.
 
+Spark is one implementation of the backend port described in
+[`docs/agents/backend-port.md`](../../backend-port.md). All PySpark code lives in `backend/backends/spark/`;
+domain code calls port methods and never imports pyspark.
+
 ## 1. Driver round trips need approval
 
 These send a request to the server, and most run a job:
@@ -28,7 +32,7 @@ removes compared with `master`.
 Build one DataFrame per stage and run one action on it:
 
 - Build a lazy DataFrame per file, combine them with `unionByName`, then collect once. See
-  `extractors/data_files_extractor.py` and `collectors/collect_metadata.py`
+  `backends/spark/spark_data_files.py` and `backends/spark/spark_metadata.py`
 - Never run an action inside a loop over snapshots, manifests, or files
 - Per-file analysis calls, such as reading `df.schema` of each manifest to adapt to its fields, are
   allowed only when the file's schema decides the plan. They still count as round trips; say so
@@ -40,8 +44,8 @@ analyzed (`.schema`, `.columns`) or executed (an action), not where the DataFram
 
 - Put the `try` around the call that analyzes or executes, not only around the definition
 - To isolate a bad file, the per-file `try` must include an analysis call on that file. Otherwise the error
-  surfaces later, in the single collect, and fails the whole stage. See `Extractor._read_source` in
-  `backend/extractors/extractor.py`, which calls `.schema` inside its `try`
+  surfaces later, in the single collect, and fails the whole stage. See `read_isolated` in
+  `backend/backends/spark/spark_utils.py`, which calls `.schema` inside its `try`
 - Keep the `try` as narrow as the failure it reports
 
 ## 4. Bring back only what Python uses
@@ -51,7 +55,7 @@ analyzed (`.schema`, `.columns`) or executed (an action), not where the DataFram
 - Select only the columns Python reads, then collect
 - Never load a whole file into Python to pick fields from it
 - Read each file once per request and reuse the result. Do not add a fallback that reads the same file
-  again. See `collectors/collect_table_metadata.py`, which reads `metadata.json` once and returns the
+  again. See `read_table_metadata` in `backends/spark/spark_metadata.py`, which reads `metadata.json` once and returns the
   trimmed metadata, the current snapshot, and snapshot row lineage in one row
 
 ## 5. Reading JSON

@@ -1,14 +1,17 @@
 from concurrent.futures import ThreadPoolExecutor
-from typing import List
+from dataclasses import dataclass
+from itertools import repeat
+from typing import Optional
 
-import pyspark
-from pyspark.sql import Window
+from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
 from pyspark.sql.types import BinaryType, IntegerType, LongType, MapType, StringType, StructField, StructType
 
-from collectors.collect_manifests import ManifestRecord
-from env import Env
-from extractors.extractor import Extractor
+from backends.ports.data_files_port import DataFileRow, DataFilesPort, DataFilesResult, ManifestToRead
+from backends.spark.spark_backend_base import SparkBackendBase
+from backends.spark.spark_utils import IsolatedRead, read_isolated, with_row_id_inheritance
+
+MANIFEST_READ_WORKERS = 8
 
 DATA_FILE_RECORD_SCHEMA = StructType(
     [
@@ -49,46 +52,55 @@ DATA_FILE_RECORD_SCHEMA = StructType(
     ]
 )
 
-DATA_FILE_CONTENT_DATA = 0
-MANIFEST_ENTRY_STATUS_DELETED = 2
-MANIFEST_READ_WORKERS = 8
+
+@dataclass(frozen=True)
+class _UnionedEntries:
+    entries_df: DataFrame
+    manifest_errors: dict[str, list[str]]
 
 
-class DataFilesExtractor(Extractor):
-    def __init__(self, table_name: str, manifest_entries: List[ManifestRecord]):
-        super().__init__(table_name)
-        self._manifest_entries = manifest_entries
+class SparkDataFiles(SparkBackendBase, DataFilesPort):
+    def read_data_files(self, table_name: str, manifests: list[ManifestToRead], limit: int) -> DataFilesResult:
+        unioned = self._collect_data_files_from_manifests(table_name, manifests)
+        try:
+            data_files_df = self._group_entries_by_data_file(unioned.entries_df)
+            newest_data_files_df = self._select_newest_data_files(data_files_df, limit)
 
-    def extract_dataframe(self) -> pyspark.sql.DataFrame:
-        manifest_entries_df = self._collect_data_files_from_manifests(self._manifest_entries)
-        data_files_df = self._group_entries_by_data_file(manifest_entries_df)
+            rows = newest_data_files_df.collect()
 
-        return self._select_newest_data_files(data_files_df)
+        except Exception as error:
+            return DataFilesResult(rows=[], manifest_errors=unioned.manifest_errors, batch_error=error)
 
-    def _collect_data_files_from_manifests(self, manifest_rows):
+        data_file_rows: list[DataFileRow] = [row.asDict(recursive=True) for row in rows]
+
+        return DataFilesResult(rows=data_file_rows, manifest_errors=unioned.manifest_errors)
+
+    def _collect_data_files_from_manifests(self, table_name: str, manifests: list[ManifestToRead]) -> _UnionedEntries:
         with ThreadPoolExecutor(max_workers=MANIFEST_READ_WORKERS) as executor:
-            manifest_dfs = list(executor.map(self._read_manifest, manifest_rows))
+            isolated_reads = list(executor.map(self._read_manifest, repeat(table_name), manifests))
 
-        avro_df = None
-        for df in manifest_dfs:
-            if df is None:
+        avro_df: Optional[DataFrame] = None
+        manifest_errors: dict[str, list[str]] = {}
+        for manifest, isolated in zip(manifests, isolated_reads):
+            if isolated.error is not None:
+                manifest_errors.setdefault(manifest.path, []).append(isolated.error)
                 continue
 
             if avro_df is None:
-                avro_df = df
+                avro_df = isolated.data
             else:
-                avro_df = avro_df.unionByName(df, allowMissingColumns=True)
+                avro_df = avro_df.unionByName(isolated.data, allowMissingColumns=True)
 
         if avro_df is None:
-            return self._spark.createDataFrame([], DATA_FILE_RECORD_SCHEMA)
+            avro_df = self._spark().createDataFrame([], DATA_FILE_RECORD_SCHEMA)
 
-        return avro_df
+        return _UnionedEntries(entries_df=avro_df, manifest_errors=manifest_errors)
 
-    def _read_manifest(self, manifest_entry: ManifestRecord):
-        return self._read_source(manifest_entry, lambda: self._collect_data_files_from_manifest(manifest_entry))
+    def _read_manifest(self, table_name: str, manifest: ManifestToRead) -> IsolatedRead:
+        return read_isolated(table_name, manifest.path, lambda: self._collect_data_files_from_manifest(manifest))
 
-    def _collect_data_files_from_manifest(self, manifest_entry: ManifestRecord):
-        df = self._spark.read.format("avro").load(manifest_entry.file_path).select("status", "data_file")
+    def _collect_data_files_from_manifest(self, manifest: ManifestToRead) -> DataFrame:
+        df = self._spark().read.format("avro").load(manifest.path).select("status", "data_file")
         existing_fields = set(df.schema["data_file"].dataType.fieldNames())
         for field in DATA_FILE_RECORD_SCHEMA["data_file"].dataType.fields:
             if field.name in existing_fields:
@@ -102,8 +114,7 @@ class DataFilesExtractor(Extractor):
             data_file = F.col("data_file").withField(field.name, default_value)
             df = df.withColumn("data_file", data_file)
 
-        has_row_id_assignments = bool(manifest_entry.hidden_manifest_data.row_id_assignments)
-        row_id_df = self._with_row_id_inheritance(df, existing_fields, has_row_id_assignments)
+        row_id_df = with_row_id_inheritance(df, existing_fields, manifest.has_row_id_assignments)
         data_files_df = self._with_deletion_vector_columns(row_id_df, existing_fields)
 
         return (
@@ -117,40 +128,13 @@ class DataFilesExtractor(Extractor):
                 "content_size_in_bytes",
                 "node_id",
             )
-            .withColumn("manifest_path", F.lit(manifest_entry.file_path))
-            .withColumn(
-                "added_snapshot_timestamp",
-                F.lit(manifest_entry.added_snapshot_timestamp),
-            )
-            .withColumn("added_snapshot_id", F.lit(manifest_entry.added_snapshot_id))
+            .withColumn("manifest_path", F.lit(manifest.path))
+            .withColumn("added_snapshot_timestamp", F.lit(manifest.added_snapshot_timestamp))
+            .withColumn("added_snapshot_id", F.lit(manifest.added_snapshot_id))
         )
 
     @staticmethod
-    def _with_row_id_inheritance(manifest_df, data_file_fields: set[str], has_row_id_assignments: bool):
-        if not has_row_id_assignments:
-            return manifest_df.withColumn("stored_first_row_id", F.lit(None).cast(LongType())).withColumn(
-                "row_id_offset", F.lit(None).cast(LongType())
-            )
-
-        stored_first_row_id = F.col("data_file.first_row_id") if "first_row_id" in data_file_fields else F.lit(None).cast(LongType())
-        is_data_file = F.col("data_file.content") == DATA_FILE_CONTENT_DATA
-        is_live_data_file = is_data_file & (F.col("status") != MANIFEST_ENTRY_STATUS_DELETED)
-        inherits_row_id = is_live_data_file & stored_first_row_id.isNull()
-
-        preceding_entries = Window.orderBy("manifest_entry_position").rowsBetween(Window.unboundedPreceding, -1)
-        unassigned_record_count = F.when(inherits_row_id, F.col("data_file.record_count")).otherwise(F.lit(0))
-        preceding_unassigned_rows = F.coalesce(F.sum(unassigned_record_count).over(preceding_entries), F.lit(0))
-
-        row_id_offset = F.when(inherits_row_id, preceding_unassigned_rows)
-
-        return (
-            manifest_df.withColumn("manifest_entry_position", F.monotonically_increasing_id())
-            .withColumn("stored_first_row_id", F.when(is_data_file, stored_first_row_id))
-            .withColumn("row_id_offset", row_id_offset)
-        )
-
-    @staticmethod
-    def _with_deletion_vector_columns(data_files_df, data_file_fields: set[str]):
+    def _with_deletion_vector_columns(data_files_df: DataFrame, data_file_fields: set[str]) -> DataFrame:
         def _data_file_field(name, data_type):
             return F.col(f"data_file.{name}") if name in data_file_fields else F.lit(None).cast(data_type)
 
@@ -167,7 +151,7 @@ class DataFilesExtractor(Extractor):
         )
 
     @staticmethod
-    def _group_entries_by_data_file(manifest_entries_df):
+    def _group_entries_by_data_file(manifest_entries_df: DataFrame) -> DataFrame:
         added_snapshot_timestamp = F.col("added_snapshot_timestamp")
         timestamp_with_nulls_first = F.struct(added_snapshot_timestamp.isNotNull(), added_snapshot_timestamp)
 
@@ -201,7 +185,7 @@ class DataFilesExtractor(Extractor):
         )
 
     @staticmethod
-    def _select_newest_data_files(data_files_df):
+    def _select_newest_data_files(data_files_df: DataFrame, limit: int) -> DataFrame:
         return (
             data_files_df.select(
                 "node_id",
@@ -232,5 +216,5 @@ class DataFilesExtractor(Extractor):
                 "latest_entry.data_file.upper_bounds",
             )
             .orderBy(F.desc("latest_snapshot_timestamp"))
-            .limit(Env.MAX_DATA_FILES_TO_COLLECT + 1)
+            .limit(limit)
         )

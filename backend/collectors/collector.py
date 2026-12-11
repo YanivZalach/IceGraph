@@ -3,7 +3,7 @@ from dataclasses import dataclass, field
 from typing import Dict, List
 
 from base_classes.base_file import BaseFile
-from base_classes.spark_table_action import SparkTableAction
+from base_classes.table_action import TableAction
 
 
 @dataclass(frozen=True)
@@ -14,7 +14,7 @@ class FilesCollection:
     data_files_cutoff_reached: bool = False
 
 
-class Collector(SparkTableAction, ABC):
+class Collector(TableAction, ABC):
     @abstractmethod
     def collect(self) -> FilesCollection:
         pass

@@ -184,6 +184,8 @@ the session. Leave the servers running at handoff and say how to stop the sessio
   [`docs/agents/frontend/philosophy.md`](docs/agents/frontend/philosophy.md)
 - Frontend smoke test:
   [`docs/agents/skills/frontend-smoke-test/SKILL.md`](docs/agents/skills/frontend-smoke-test/SKILL.md)
+- Backend port and backend selection, read before changing how the backend reads tables:
+  [`docs/agents/backend-port.md`](docs/agents/backend-port.md)
 - Backend Spark conventions, read before writing Spark code:
   [`docs/agents/skills/spark-backend/SKILL.md`](docs/agents/skills/spark-backend/SKILL.md)
 - Browser graph-cache contract: [`docs/browser-graph-cache.md`](docs/browser-graph-cache.md)

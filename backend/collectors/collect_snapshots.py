@@ -1,12 +1,11 @@
 from dataclasses import dataclass
 from typing import Dict, List, Optional
 
-import pyspark.sql
 from arrow import Arrow
-from pyspark.sql import functions as F
 
+from backends.ports.snapshots_port import SnapshotRow
 from base_classes.base_file import BaseFile
-from base_classes.utils import column_to_string_utc, format_snapshot_summary, timed
+from base_classes.utils import format_snapshot_summary, timed
 from collectors.collector import Collector, FilesCollection
 from constants import FileType
 from env import Env
@@ -45,14 +44,19 @@ class CollectSnapshots(Collector):
     def collect(self) -> FilesCollection:
         warnings = {}
         try:
-            snapshots_df = self._query_snapshots_df()
-            self._validate_snapshot_count(snapshots_df)
+            rows = self._backend.list_snapshots(
+                self._table_name,
+                self._start_snapshot_cutoff,
+                self._end_snapshot_cutoff,
+                Env.MAX_SNAPSHOTS_TO_COMPUTE + 1,
+            )
+            self._validate_snapshot_count(rows)
             self._snapshots = []
             inline_manifest_warnings = []
-            for row in snapshots_df.collect():
-                if not row.manifest_list:
+            for row in rows:
+                if not row["manifest_list"]:
                     inline_manifest_warnings.append(
-                        f"Snapshot {row.snapshot_id} has inline v1 manifests, which are not supported by this version of IceGraph."
+                        f"Snapshot {row['snapshot_id']} has inline v1 manifests, which are not supported by this version of IceGraph."
                     )
                     continue
 
@@ -66,30 +70,22 @@ class CollectSnapshots(Collector):
 
         return FilesCollection(files=self._snapshots, errors=self._errors, warnings=warnings)
 
-    def _query_snapshots_df(self) -> pyspark.sql.DataFrame:
-        return (
-            self._spark.sql(f"SELECT * FROM {self._table_name}.snapshots ORDER BY committed_at DESC")
-            .filter(F.col("committed_at") >= F.lit(str(self._start_snapshot_cutoff)))
-            .filter(F.col("committed_at") <= F.lit(str(self._end_snapshot_cutoff)))
-            .withColumn("committed_at", column_to_string_utc("committed_at"))
-        )
-
     @staticmethod
-    def _validate_snapshot_count(snapshots_df: pyspark.sql.DataFrame) -> None:
-        if snapshots_df.count() > Env.MAX_SNAPSHOTS_TO_COMPUTE:
+    def _validate_snapshot_count(rows: List[SnapshotRow]) -> None:
+        if len(rows) > Env.MAX_SNAPSHOTS_TO_COMPUTE:
             raise ValueError(f"Too many snapshots to compute. Maximum is {Env.MAX_SNAPSHOTS_TO_COMPUTE}.")
 
-    def _parse_snapshot_row(self, snapshot) -> SnapshotRecord:
+    def _parse_snapshot_row(self, snapshot: SnapshotRow) -> SnapshotRecord:
         return SnapshotRecord(
             type=FileType.SNAPSHOT,
-            file_path=snapshot.manifest_list,
-            timestamp=str(snapshot.committed_at),
-            snapshot_id=snapshot.snapshot_id,
-            parent_id=snapshot.parent_id,
-            operation=snapshot.operation,
-            operation_description=snapshot.operation,
+            file_path=snapshot["manifest_list"],
+            timestamp=str(snapshot["committed_at"]),
+            snapshot_id=snapshot["snapshot_id"],
+            parent_id=snapshot["parent_id"],
+            operation=snapshot["operation"],
+            operation_description=snapshot["operation"],
             action_link=None,
-            summary=format_snapshot_summary(snapshot.summary or {}),
+            summary=format_snapshot_summary(snapshot["summary"] or {}),
             first_row_id=None,
             added_rows=None,
             child_files=[],

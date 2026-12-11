@@ -12,7 +12,7 @@ Introduce no service or infrastructure component unless the feature is impossibl
 
 ## 3. Simple deployment
 
-`SPARK_REMOTE` is the only mandatory backend runtime configuration. Other backend runtime tunables are defined in `backend/env.py` with defaults and can be overridden via environment variables. Frontend build settings remain in the frontend toolchain. One Docker image serves both frontend and backend; no second service to provision or wire up.
+`SPARK_REMOTE` is the only mandatory backend runtime configuration. Catalogs and storage credentials live on the backend, never in IceGraph. Other backend runtime tunables are defined in `backend/env.py` with defaults and can be overridden via environment variables. Frontend build settings remain in the frontend toolchain. One Docker image serves both frontend and backend; no second service to provision or wire up.
 
 ## 4. The process is disposable
 

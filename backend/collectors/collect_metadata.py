@@ -1,14 +1,9 @@
-from base_classes.utils import column_to_string_utc
 import json
-from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from functools import cached_property
 from typing import Any, Dict, List, Optional
 
-import pyspark.sql
 from arrow import Arrow
-from pyspark.sql import functions as F
-from pyspark.sql.types import ArrayType, LongType, StringType, StructField, StructType
 
 from base_classes.base_file import BaseFile
 from collectors.collect_snapshots import SnapshotRecord
@@ -16,33 +11,7 @@ from collectors.collector import Collector, FilesCollection
 from constants import METADATA_FILES_CUTOFF_WARNING, FileType, MAIN_BRANCH_ICEBERG_TABLE_NAME
 from env import Env
 from icegraph_logger import logger
-from collectors.utils import get_metadata_row_slim_df_from_path
 from base_classes.utils import timed
-
-POINTED_STATISTICS_SCHEMAS = {
-    "statistics": ArrayType(
-        StructType(
-            [
-                StructField("snapshot-id", LongType()),
-                StructField("statistics-path", StringType()),
-                StructField("file-size-in-bytes", LongType()),
-                StructField("file-footer-size-in-bytes", LongType()),
-                StructField("key-metadata", StringType()),
-            ]
-        )
-    ),
-    "partition-statistics": ArrayType(
-        StructType(
-            [
-                StructField("snapshot-id", LongType()),
-                StructField("statistics-path", StringType()),
-                StructField("file-size-in-bytes", LongType()),
-            ]
-        )
-    ),
-}
-
-METADATA_READ_WORKERS = 8
 
 
 @dataclass
@@ -90,13 +59,14 @@ class CollectMetadata(Collector):
             self._ordered_metadata_to_timestamp = self._query_metadata_files()
             self._apply_metadata_files_cutoff()
 
-            metadata_files_df = self._build_metadata_files_df()
+            metadata_files_read = self._backend.read_metadata_files(self._table_name, self._ordered_metadata_to_timestamp)
+            snap_id_to_path = self._get_snap_id_to_path()
 
-            if metadata_files_df is not None:
-                snap_id_to_path = self._get_snap_id_to_path()
+            for row in metadata_files_read.rows:
+                self._metadata_files.append(self._parse_metadata_row(row, snap_id_to_path))
 
-                for row in self._with_pointed_statistics(metadata_files_df).collect():
-                    self._metadata_files.append(self._parse_metadata_row(row.asDict(recursive=True), snap_id_to_path))
+            for file, error in metadata_files_read.errors.items():
+                self._bad_metadata_files.append(self._build_bad_metadata_file(file, error))
 
             self._metadata_files.extend(self._bad_metadata_files)
             self._apply_metadata_order()
@@ -112,17 +82,11 @@ class CollectMetadata(Collector):
         return list(self._ordered_metadata_to_timestamp.keys())
 
     def _query_metadata_files(self) -> dict:
-        metadata_df = (
-            self._spark.sql(f"SELECT * FROM {self._table_name}.metadata_log_entries")
-            .withColumnRenamed("timestamp", "metadata_timestamp")
-            .select("file", "metadata_timestamp")
-            .filter(F.col("metadata_timestamp") >= F.lit(str(self._start_metadata_cutoff)))
-            .filter(F.col("metadata_timestamp") <= F.lit(str(self._end_metadata_cutoff)))
-            .orderBy(F.desc("metadata_timestamp"), F.desc(F.length("file")), F.desc("file"))
-            .limit(Env.MAX_METADATA_FILES_TO_COLLECT + 1)
-            .withColumn("metadata_timestamp", column_to_string_utc("metadata_timestamp"))
+        listings = self._backend.list_metadata_log_files(
+            self._table_name, self._start_metadata_cutoff, self._end_metadata_cutoff, Env.MAX_METADATA_FILES_TO_COLLECT + 1
         )
-        return {row.file: row.metadata_timestamp for row in metadata_df.collect()}
+
+        return {listing.file: listing.timestamp for listing in listings}
 
     def _apply_metadata_files_cutoff(self) -> None:
         if len(self._ordered_metadata_to_timestamp) <= Env.MAX_METADATA_FILES_TO_COLLECT:
@@ -134,64 +98,27 @@ class CollectMetadata(Collector):
             METADATA_FILES_CUTOFF_WARNING.format(max_metadata_files_to_collect=Env.MAX_METADATA_FILES_TO_COLLECT)
         ]
 
-    def _build_metadata_files_df(self) -> Optional[pyspark.sql.DataFrame]:
-        files = list(self._ordered_metadata_to_timestamp.keys())
-        timestamps = list(self._ordered_metadata_to_timestamp.values())
-        with ThreadPoolExecutor(max_workers=METADATA_READ_WORKERS) as executor:
-            metadata_dfs = list(executor.map(self._read_metadata_file, files, timestamps))
-
-        metadata_files_df = None
-        for df in metadata_dfs:
-            if df is None:
-                continue
-
-            metadata_files_df = df if metadata_files_df is None else metadata_files_df.unionByName(df, allowMissingColumns=True)
-
-        return metadata_files_df
-
-    def _read_metadata_file(self, file: str, timestamp: str) -> Optional[pyspark.sql.DataFrame]:
-        try:
-            df = get_metadata_row_slim_df_from_path(file).withColumn("metadata_timestamp", F.lit(timestamp)).withColumn("file", F.lit(file))
-            df.schema
-
-            return df
-
-        except Exception as e:
-            logger.error(
-                f"[{self._table_name}] Metadata file read error for {file}",
-                exc_info=True,
-            )
-            self._bad_metadata_files.append(
-                MetadataFileRecord(
-                    type=FileType.METADATA,
-                    file_path=file,
-                    child_files=[],
-                    errors=[str(e)],
-                    timestamp=timestamp,
-                    snapshot_id=None,
-                    previous_file=self._get_previous_metadata_file(file),
-                    last_sequence_number=None,
-                    format_version=None,
-                    partition_spec_id=None,
-                    current_schema_id=None,
-                    sort_order_id=None,
-                    refs={},
-                    properties={},
-                    pointed_snapshots_files=None,
-                    pointed_table_statistics_files=None,
-                    pointed_partition_statistics_files=None,
-                    pointed_metadata_log_count=None,
-                )
-            )
-
-            return None
-
-    @staticmethod
-    def _with_pointed_statistics(metadata_files_df: pyspark.sql.DataFrame) -> pyspark.sql.DataFrame:
-        for column, schema in POINTED_STATISTICS_SCHEMAS.items():
-            metadata_files_df = metadata_files_df.withColumn(column, F.from_json(column, schema))
-
-        return metadata_files_df
+    def _build_bad_metadata_file(self, file: str, error: str) -> MetadataFileRecord:
+        return MetadataFileRecord(
+            type=FileType.METADATA,
+            file_path=file,
+            child_files=[],
+            errors=[error],
+            timestamp=self._ordered_metadata_to_timestamp[file],
+            snapshot_id=None,
+            previous_file=self._get_previous_metadata_file(file),
+            last_sequence_number=None,
+            format_version=None,
+            partition_spec_id=None,
+            current_schema_id=None,
+            sort_order_id=None,
+            refs={},
+            properties={},
+            pointed_snapshots_files=None,
+            pointed_table_statistics_files=None,
+            pointed_partition_statistics_files=None,
+            pointed_metadata_log_count=None,
+        )
 
     def _apply_metadata_order(self) -> None:
         if not self._metadata_files:

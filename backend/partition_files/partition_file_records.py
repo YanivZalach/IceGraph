@@ -3,8 +3,7 @@ from dataclasses import dataclass
 from decimal import Decimal
 from typing import Optional
 
-from pyspark.sql import Row
-
+from backends.ports.partition_files_port import PartitionEntryRow
 from collectors.collect_data_files import CollectDataFiles, DataFileRecord, HiddenDataFileMetadata
 from collectors.utils import format_partition
 from iceberg_ports.readable_metrics import RawFileMetrics, ReadableMetricsConverter
@@ -25,10 +24,9 @@ class PartitionFileRecordBuilder:
         self._metadata = metadata
         self._converter = ReadableMetricsConverter(metadata.current_schema_id, metadata.schemas) if metadata.schemas else None
 
-    def build(self, rows: list[Row]) -> list[PartitionFileRecord]:
+    def build(self, rows: list[PartitionEntryRow]) -> list[PartitionFileRecord]:
         records_by_node_id: dict[str, PartitionFileRecord] = {}
-        for row in rows:
-            entry = row.asDict(recursive=True)
+        for entry in rows:
             record = self._build_file_record(entry)
             existing_record = records_by_node_id.get(record.node_id)
             if existing_record is None:
@@ -38,7 +36,7 @@ class PartitionFileRecordBuilder:
 
         return list(records_by_node_id.values())
 
-    def _build_file_record(self, entry: dict) -> PartitionFileRecord:
+    def _build_file_record(self, entry: PartitionEntryRow) -> PartitionFileRecord:
         content = entry["content"] or FILE_CONTENT_DATA
         added_snapshot_id = entry["snapshot_id"] if entry["snapshot_id"] is not None else entry["manifest_added_snapshot_id"]
         raw_metrics = RawFileMetrics(
@@ -82,7 +80,7 @@ class PartitionFileRecordBuilder:
 
         return record
 
-    def _format_partition(self, entry: dict) -> list[dict]:
+    def _format_partition(self, entry: PartitionEntryRow) -> list[dict]:
         partition = format_partition(json.loads(entry["partition_json"] or "{}", parse_float=Decimal))
         spec = self._metadata.specs_by_id.get(entry["partition_spec_id"])
         transforms = {spec_field.name: spec_field.transform for spec_field in spec.fields} if spec else {}

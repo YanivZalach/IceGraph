@@ -1,16 +1,19 @@
 from dataclasses import dataclass
+from pathlib import PurePosixPath
 from typing import Any, Dict, List, Optional
 
+from backends.ports.statistics_port import PartitionStatisticsRow, PartitionStatisticsSource
 from base_classes.base_file import BaseFile
 from collectors.collect_metadata import MetadataFileRecord
 from collectors.statistics_collector import HiddenStatisticsMetadata, StatisticsCollector
 from collectors.utils import format_partition
 from constants import PARTITION_STATISTICS_FILE_NOT_READ_WARNING, PARTITION_STATISTICS_READ_LIMIT_WARNING, FileType
 from env import Env
-from extractors.partition_statistics_extractor import PartitionStatisticsExtractor
 from icegraph_logger import logger
 
 JSON_SAFE_VALUE_TYPES = (bool, int, float, str)
+PARTITION_STATISTICS_FILE_FORMATS = {"parquet", "orc", "avro"}
+DEFAULT_PARTITION_STATISTICS_FILE_FORMAT = "parquet"
 
 
 @dataclass
@@ -59,6 +62,7 @@ class CollectPartitionStatistics(StatisticsCollector):
     def collect_file(self, metadata_path: str, entry: dict, include_samples: bool = True) -> PartitionStatisticsFileRecord:
         statistics_file = self._parse_statistics_entry(metadata_path, entry)
         self._collect_partition_summaries({statistics_file.file_path: statistics_file}, include_samples)
+
         return statistics_file
 
     def _build_statistics_files(self, metadata_file_to_added_entries: Dict[str, List[dict]]) -> Dict[str, PartitionStatisticsFileRecord]:
@@ -87,33 +91,49 @@ class CollectPartitionStatistics(StatisticsCollector):
         )
 
     def _collect_partition_summaries(self, statistics_files: Dict[str, PartitionStatisticsFileRecord], include_samples: bool = True) -> None:
-        try:
-            rows = PartitionStatisticsExtractor(self._table_name, list(statistics_files.values())).extract_dataframe(include_samples).collect()
-        except Exception as e:
-            logger.error(f"[{self._table_name}] Partition statistics batch read error", exc_info=True)
+        sources = [
+            PartitionStatisticsSource(file_path=statistics_file.file_path, file_format=self._file_format(statistics_file.file_path))
+            for statistics_file in statistics_files.values()
+        ]
+        result = self._backend.read_partition_statistics(self._table_name, sources, include_samples, Env.MAX_PARTITION_STATISTICS_ROWS)
+        for file_path, error in result.file_errors.items():
+            statistics_files[file_path].errors.append(error)
+
+        if result.batch_error is not None:
             for statistics_file in statistics_files.values():
                 if not statistics_file.errors:
-                    statistics_file.errors.append(str(e))
+                    statistics_file.errors.append(result.batch_error)
+
             return
 
-        for row in rows:
-            statistics_row = row.asDict(recursive=True)
-            statistics_file = statistics_files[statistics_row["file_path"]]
-            try:
-                statistics_file.partitions_count = int(statistics_row["summary"]["partitions_count"])
-                statistics_file.partitions_with_deletes = statistics_row["summary"]["partitions_with_deletes"]
-                statistics_file.partition_distribution = {
-                    metric: value for metric, value in (statistics_row["summary"]["partition_distribution"] or {}).items() if value is not None
-                }
-                sampled_partitions = sorted(
-                    statistics_row.get("sampled_partitions", []),
-                    key=lambda partition: partition["last_updated_at"] if partition.get("last_updated_at") is not None else float("-inf"),
-                    reverse=True,
-                )
-                statistics_file.sampled_partitions = [self._parse_partition_row(partition) for partition in sampled_partitions]
-            except Exception as e:
-                logger.error(f"[{self._table_name}] Partition statistics file parse error for {statistics_file.file_path}", exc_info=True)
-                statistics_file.errors.append(str(e))
+        for statistics_row in result.rows:
+            self._fill_statistics_file(statistics_files[statistics_row["file_path"]], statistics_row)
+
+    def _fill_statistics_file(self, statistics_file: PartitionStatisticsFileRecord, statistics_row: PartitionStatisticsRow) -> None:
+        try:
+            statistics_file.partitions_count = int(statistics_row["summary"]["partitions_count"])
+            statistics_file.partitions_with_deletes = statistics_row["summary"]["partitions_with_deletes"]
+            statistics_file.partition_distribution = {
+                metric: value for metric, value in (statistics_row["summary"]["partition_distribution"] or {}).items() if value is not None
+            }
+            sampled_partitions = sorted(
+                statistics_row.get("sampled_partitions", []),
+                key=lambda partition: partition["last_updated_at"] if partition.get("last_updated_at") is not None else float("-inf"),
+                reverse=True,
+            )
+            statistics_file.sampled_partitions = [self._parse_partition_row(partition) for partition in sampled_partitions]
+
+        except Exception as e:
+            logger.error(f"[{self._table_name}] Partition statistics file parse error for {statistics_file.file_path}", exc_info=True)
+            statistics_file.errors.append(str(e))
+
+    @staticmethod
+    def _file_format(file_path: str) -> str:
+        file_format = PurePosixPath(file_path).suffix.lstrip(".").lower()
+        if file_format not in PARTITION_STATISTICS_FILE_FORMATS:
+            return DEFAULT_PARTITION_STATISTICS_FILE_FORMAT
+
+        return file_format
 
     @staticmethod
     def _parse_partition_row(row: dict) -> Dict[str, Any]:

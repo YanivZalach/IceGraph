@@ -8,6 +8,9 @@ load_dotenv()
 class Env:
     """Application settings loaded from environment variables."""
 
+    # Spark Connect URL of the Spark backend, such as sc://host:15002. Exactly one backend must be configured.
+    SPARK_REMOTE: str = os.getenv("SPARK_REMOTE", "").strip()
+
     # Maximum number of graphs to compute in parallel.
     MAX_NUMBER_OF_GRAPHS_TO_COMPUTE: int = int(os.getenv("MAX_NUMBER_OF_GRAPHS_TO_COMPUTE", "15"))
 
