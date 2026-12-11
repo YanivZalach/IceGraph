@@ -10,7 +10,7 @@ Product page: [https://yanivzalach.github.io/IceGraph-Site/](https://yanivzalach
 
 Look at Live Demo! [https://yanivzalach.github.io/IceGraph/](https://yanivzalach.github.io/IceGraph/)
 
-> **Opinionated Design**: IceGraph is built exclusively for **Spark Connect** backends.
+> **Opinionated Design**: IceGraph targets exactly two backends: a **Spark Connect** server or a **DuckDB** server (Quack protocol). The backend owns the catalogs and storage credentials, so IceGraph needs only one connection URL.
 
 > **Iceberg Format Versions**: IceGraph supports Iceberg format versions 1, 2, and 3.
 
@@ -26,7 +26,7 @@ Look at Live Demo! [https://yanivzalach.github.io/IceGraph/](https://yanivzalach
 * **Python Client & CLI** — Script access to tables, snapshots, and the metadata graph via `icegraph-client`. See the [Python Client & CLI section of the docs](https://yanivzalach.github.io/IceGraph/docs) for details.
 
 
-> **Recommended**: In production, use a user with read-only permissions for the Spark Connect server, for extra peace of mind.
+> **Recommended**: In production, use a user with read-only permissions for the Spark Connect server, or a read-only setup on the DuckDB server, for extra peace of mind.
 
 
 ## Quick Start Using Docker
@@ -38,6 +38,16 @@ The easiest way to run IceGraph is via [DockerHub](https://hub.docker.com/r/yani
 ```bash
 docker run -e SPARK_REMOTE=sc://<spark-connect-ip>:15002 -p 5050:5050 yanivzalach/icegraph:latest
 ```
+
+### DuckDB (Quack)
+
+Point IceGraph at a DuckDB 2.x server started with `quack_serve`. The server loads the `iceberg`, `httpfs` and `avro` extensions, attaches your Iceberg REST catalog(s) and holds the storage secrets. IceGraph needs no catalog or storage config.
+
+```bash
+docker run -e DUCKDB_REMOTE=quack:<duckdb-server-ip>:9494 -e DUCKDB_TOKEN=<token> -e DUCKDB_DISABLE_SSL=true -p 5050:5050 yanivzalach/icegraph:latest
+```
+
+Leave out `DUCKDB_DISABLE_SSL` when the server uses TLS. Quack is new in DuckDB, so bind the server to localhost or put TLS in front of it, and attach the catalogs read-only. A working server setup is in [Docker_Spark_Connect_Iceberg](https://github.com/YanivZalach/Docker_Spark_Connect_Iceberg).
 
 ### Other Spark Connect versions
 
@@ -101,7 +111,7 @@ contribution and licensing process.
 
 - pnpm 11.24.0, installed directly, or Corepack for managing the pinned pnpm version
 - UV (python)
-- Spark Connect server (Quick setup using https://github.com/YanivZalach/Docker_Spark_Connect_Iceberg)
+- A Spark Connect server or a DuckDB 2.x Quack server (Quick setup for both using https://github.com/YanivZalach/Docker_Spark_Connect_Iceberg)
 
 ### 1. Setup
 
@@ -129,6 +139,16 @@ We will create an `.env` file in the root of the backend directory:
 ```bash
 SPARK_REMOTE=sc://localhost:15002 # Our local testing spark, If you use docker, change it to your ip.
 ```
+
+Or, for a local DuckDB Quack server instead of Spark:
+
+```bash
+DUCKDB_REMOTE=quack:localhost:9494
+DUCKDB_TOKEN=<token>
+DUCKDB_DISABLE_SSL=true
+```
+
+Set either `SPARK_REMOTE` or `DUCKDB_REMOTE`, not both. IceGraph refuses to start when neither or both are set.
 
 The supported environment variables, their defaults, and their descriptions are defined in the [`Env` class](backend/env.py).
 

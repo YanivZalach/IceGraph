@@ -8,8 +8,17 @@ load_dotenv()
 class Env:
     """Application settings loaded from environment variables."""
 
-    # Spark Connect URL of the Spark backend, such as sc://host:15002. Exactly one backend must be configured.
+    # Spark Connect URL of the Spark backend, such as sc://host:15002. Set this or DUCKDB_REMOTE, not both.
     SPARK_REMOTE: str = os.getenv("SPARK_REMOTE", "").strip()
+
+    # Quack URL of the DuckDB server for the DuckDB backend, such as quack:host:9494. Set this or SPARK_REMOTE, not both.
+    DUCKDB_REMOTE: str = os.getenv("DUCKDB_REMOTE", "").strip()
+
+    # Token the DuckDB server expects from Quack clients. Empty sends no token.
+    DUCKDB_TOKEN: str = os.getenv("DUCKDB_TOKEN", "")
+
+    # Whether the Quack connection to the DuckDB server uses plain HTTP instead of TLS.
+    DUCKDB_DISABLE_SSL: bool = os.getenv("DUCKDB_DISABLE_SSL", "false").lower() == "true"
 
     # Maximum number of graphs to compute in parallel.
     MAX_NUMBER_OF_GRAPHS_TO_COMPUTE: int = int(os.getenv("MAX_NUMBER_OF_GRAPHS_TO_COMPUTE", "15"))

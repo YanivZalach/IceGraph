@@ -215,6 +215,6 @@ class SparkDataFiles(SparkBackendBase, DataFilesPort):
                 "latest_entry.data_file.lower_bounds",
                 "latest_entry.data_file.upper_bounds",
             )
-            .orderBy(F.desc("latest_snapshot_timestamp"))
+            .orderBy(F.desc("latest_snapshot_timestamp"), F.asc("node_id"))
             .limit(limit)
         )

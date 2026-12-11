@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import TYPE_CHECKING, Optional
 
 from pyspark.sql import Column, DataFrame
 from pyspark.sql import functions as F
@@ -15,6 +15,10 @@ from backends.ports.partition_files_port import (
 from backends.spark.spark_backend_base import SparkBackendBase
 from backends.spark.spark_utils import MANIFEST_ENTRY_STATUS_DELETED, with_row_id_inheritance
 from icegraph_logger import logger
+from partition_files.partition_files_sql import PartitionFilesSqlBuilder
+
+if TYPE_CHECKING:
+    from partition_files.partition_filter import PartitionFilter
 
 FIELD_SUMMARY_SCHEMA = StructType(
     [
@@ -128,6 +132,9 @@ class SparkPartitionFiles(SparkBackendBase, PartitionFilesPort):
         rows = [row.asDict(recursive=True) for row in entries_df.limit(limit + 1).collect()]
 
         return PartitionEntriesRead(rows=rows, manifest_errors=manifest_errors)
+
+    def build_partition_files_query(self, table_name: str, snapshot_id: int, partition_filter: "PartitionFilter") -> Optional[str]:
+        return PartitionFilesSqlBuilder(table_name, snapshot_id, partition_filter).build()
 
     def _metadata_row_df(self, metadata_path: str, snapshot_id: Optional[int]) -> DataFrame:
         metadata = F.col("metadata")

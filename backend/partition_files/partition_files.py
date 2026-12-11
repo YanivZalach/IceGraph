@@ -1,5 +1,6 @@
 from typing import Any, Callable, Optional
 
+from backends.backend_provider import get_backend
 from backends.ports.partition_files_port import PartitionEntriesRead
 from base_classes.utils import timed
 from collectors.collect_snapshots import SnapshotRecord
@@ -16,7 +17,6 @@ from partition_files.constants import (
 from partition_files.manifest_pruning import ManifestPruner, ManifestPruningResult
 from partition_files.partition_entries import PartitionEntriesCollector
 from partition_files.partition_file_records import PartitionFileRecord, PartitionFileRecordBuilder
-from partition_files.partition_files_sql import PartitionFilesSqlBuilder
 from partition_files.partition_filter import PartitionFilter, PartitionFilterField, PartitionFilterResolver
 from partition_files.partition_manifest_records import PartitionManifestRecord, PartitionManifestRecordBuilder
 from partition_files.partition_snapshot_record import PartitionSnapshotRecordBuilder
@@ -24,7 +24,7 @@ from partition_files.partition_table_metadata import PartitionTableMetadata, Par
 
 
 class PartitionFilesLimitError(ValueError):
-    def __init__(self, message: str, spark_sql: str):
+    def __init__(self, message: str, spark_sql: Optional[str]):
         super().__init__(message)
         self.spark_sql = spark_sql
 
@@ -131,4 +131,6 @@ class PartitionFiles:
     def _raise_limit_error(self, limit: int, kind: str) -> None:
         message = PARTITION_FILES_LIMIT_ERROR.format(limit=limit, kind=kind, snapshot_id=self._snapshot_id)
 
-        raise PartitionFilesLimitError(message, PartitionFilesSqlBuilder(self._table_name, self._snapshot_id, self._partition_filter).build())
+        raise PartitionFilesLimitError(
+            message, get_backend().build_partition_files_query(self._table_name, self._snapshot_id, self._partition_filter)
+        )

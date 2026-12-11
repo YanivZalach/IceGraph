@@ -30,7 +30,7 @@ def _metadata(client: IceGraphClient, args: argparse.Namespace):
     return client.get_table_metadata(args.table)
 
 
-def _sparkdesc(client: IceGraphClient, args: argparse.Namespace):
+def _describe(client: IceGraphClient, args: argparse.Namespace):
     print(f"Fetching description for '{args.table}'...", file=sys.stderr)
     return client.get_table_description(args.table)
 
@@ -94,9 +94,9 @@ def build_parser() -> argparse.ArgumentParser:
     metadata_parser.add_argument("table", help="Full table name")
     metadata_parser.set_defaults(handler=_metadata)
 
-    sparkdesc_parser = subparsers.add_parser("sparkdesc", help="Show Spark's description of any table Spark can resolve, Iceberg or not")
-    sparkdesc_parser.add_argument("table", help="Full table name")
-    sparkdesc_parser.set_defaults(handler=_sparkdesc)
+    describe_parser = subparsers.add_parser("describe", help="Show the backend's description of any table it can resolve, Iceberg or not")
+    describe_parser.add_argument("table", help="Full table name")
+    describe_parser.set_defaults(handler=_describe)
 
     graph_parser = subparsers.add_parser("graph", help="Build the metadata graph for a table")
     graph_parser.add_argument("table", help="Full table name")

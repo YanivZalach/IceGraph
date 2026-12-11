@@ -2292,8 +2292,8 @@ export const handlers = [
   http.get("/api/v1/table-description", ({ request }) => {
     const { metadata } = mockResponse;
     return HttpResponse.json({
-      spark_schema: metadata.schemas.at(-1),
-      spark_partitions: metadata["partition-specs"][0].fields.map((field) => ({
+      schema: metadata.schemas.at(-1),
+      partitions: metadata["partition-specs"][0].fields.map((field) => ({
         name: field.name,
         value: field.transform,
         comment: "",
