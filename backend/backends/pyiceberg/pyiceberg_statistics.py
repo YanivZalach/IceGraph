@@ -3,17 +3,8 @@ from typing import Any, Optional
 from backends.ports.statistics_port import StatisticsPort
 from backends.pyiceberg.pyiceberg_metadata_log import PyIcebergMetadataLog
 from backends.pyiceberg.pyiceberg_statistics_partitions import PyIcebergPartitionStatistics
-from backends.pyiceberg.pyiceberg_values import INT_FIELD, STRING_FIELD, json_field_text, optional_int, project_entry
-
-TABLE_STATISTICS_COLUMN = "statistics"
-STATISTICS_ENTRY_FIELDS = {
-    "statistics-path": STRING_FIELD,
-    "snapshot-id": INT_FIELD,
-    "file-size-in-bytes": INT_FIELD,
-    "file-footer-size-in-bytes": INT_FIELD,
-    "key-metadata": STRING_FIELD,
-}
-BLOB_METADATA_FIELDS = {"type": STRING_FIELD, "snapshot-id": INT_FIELD, "sequence-number": INT_FIELD}
+from backends.pyiceberg.pyiceberg_statistics_utils import TABLE_STATISTICS_COLUMN, statistics_entry
+from backends.pyiceberg.pyiceberg_values import json_field_text
 
 
 class PyIcebergStatistics(PyIcebergMetadataLog, PyIcebergPartitionStatistics, StatisticsPort):
@@ -52,7 +43,7 @@ class PyIcebergStatistics(PyIcebergMetadataLog, PyIcebergPartitionStatistics, St
             entries = self._json_object(metadata_file).get(TABLE_STATISTICS_COLUMN)
             entries = entries if isinstance(entries, list) else []
             entries_by_file[metadata_file] = [
-                _statistics_entry(entry)
+                statistics_entry(entry)
                 for entry in entries
                 if isinstance(entry, dict) and json_field_text(entry.get("statistics-path")) in wanted_paths
             ]
@@ -63,22 +54,3 @@ class PyIcebergStatistics(PyIcebergMetadataLog, PyIcebergPartitionStatistics, St
         document = self._read_json_document(path)
 
         return document if isinstance(document, dict) else {}
-
-
-def _statistics_entry(entry: dict[str, Any]) -> dict[str, Any]:
-    statistics_entry = project_entry(entry, STATISTICS_ENTRY_FIELDS)
-    blobs = entry.get("blob-metadata")
-    statistics_entry["blob-metadata"] = None if not isinstance(blobs, list) else [_blob_metadata(blob) for blob in blobs]
-
-    return statistics_entry
-
-
-def _blob_metadata(blob: Any) -> dict[str, Any]:
-    blob = blob if isinstance(blob, dict) else {}
-    fields = blob.get("fields")
-    properties = blob.get("properties")
-    metadata = project_entry(blob, BLOB_METADATA_FIELDS)
-    metadata["fields"] = [optional_int(field) for field in fields] if isinstance(fields, list) else None
-    metadata["properties"] = {key: json_field_text(value) for key, value in properties.items()} if isinstance(properties, dict) else None
-
-    return metadata
