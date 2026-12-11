@@ -20,9 +20,6 @@ import GraphViewContent, {
 import IssuesPanelContent, {
   searchText as issuesPanelText,
 } from "./content/issues-panel.mdx";
-import KeyboardShortcutsContent, {
-  searchText as keyboardShortcutsText,
-} from "./content/keyboard-shortcuts.mdx";
 import LoadingTableContent, {
   searchText as loadingTableText,
 } from "./content/loading-table.mdx";
@@ -50,27 +47,38 @@ import GraphViewShortcuts, {
 import MetadataViewShortcuts, {
   searchText as metadataViewShortcutsText,
 } from "./content/shortcuts/metadata-view.mdx";
+import PartitionFilesFileTreeShortcuts, {
+  searchText as partitionFilesFileTreeShortcutsText,
+} from "./content/shortcuts/partition-files-filetree.mdx";
+import PartitionFilesGraphShortcuts, {
+  searchText as partitionFilesGraphShortcutsText,
+} from "./content/shortcuts/partition-files-graph.mdx";
 import PartitionFilesShortcuts, {
   searchText as partitionFilesShortcutsText,
 } from "./content/shortcuts/partition-files.mdx";
+import FileTreeViewShortcuts, {
+  searchText as fileTreeViewShortcutsText,
+} from "./content/shortcuts/file-tree-view.mdx";
 import TimelineViewShortcuts, {
   searchText as timelineViewShortcutsText,
 } from "./content/shortcuts/timeline-view.mdx";
 import SpecsPanelContent, {
   searchText as specsPanelText,
 } from "./content/specs-panel.mdx";
+import TableViewsContent, {
+  searchText as tableViewsText,
+} from "./content/table-views.mdx";
 import TimelineViewContent, {
   searchText as timelineViewText,
 } from "./content/timeline-view.mdx";
-import TipsContent, { searchText as tipsText } from "./content/tips.mdx";
 
 type MdxComponent = ComponentType<{ components?: MDXComponents }>;
 
 export const DOC_GROUPS = [
   "Getting Started",
-  "Table Views",
-  "Partition Files",
   "General",
+  "Partition Files",
+  "Table Views",
 ] as const;
 
 type DocsGroup = (typeof DOC_GROUPS)[number];
@@ -141,11 +149,11 @@ export const DOC_SECTIONS: DocsSection[] = [
     text: loadingTableText,
   }),
   createSection({
-    id: "tips",
-    title: "Tips & Tricks",
-    group: "Getting Started",
-    Content: TipsContent,
-    text: tipsText,
+    id: "table-views",
+    title: "Overview",
+    group: "Table Views",
+    Content: TableViewsContent,
+    text: tableViewsText,
   }),
   createSection({
     id: "timeline-view",
@@ -171,6 +179,8 @@ export const DOC_SECTIONS: DocsSection[] = [
     group: "Table Views",
     Content: FileTreeViewContent,
     text: fileTreeViewText,
+    Shortcuts: FileTreeViewShortcuts,
+    shortcutsText: fileTreeViewShortcutsText,
   }),
   createSection({
     id: "graph-view",
@@ -192,17 +202,21 @@ export const DOC_SECTIONS: DocsSection[] = [
   }),
   createSection({
     id: "partition-files-filetree",
-    title: "FileTree Tab",
+    title: "FileTree",
     group: "Partition Files",
     Content: PartitionFilesFileTreeContent,
     text: partitionFilesFileTreeText,
+    Shortcuts: PartitionFilesFileTreeShortcuts,
+    shortcutsText: partitionFilesFileTreeShortcutsText,
   }),
   createSection({
     id: "partition-files-graph",
-    title: "Graph Tab",
+    title: "Graph",
     group: "Partition Files",
     Content: PartitionFilesGraphContent,
     text: partitionFilesGraphText,
+    Shortcuts: PartitionFilesGraphShortcuts,
+    shortcutsText: partitionFilesGraphShortcutsText,
   }),
   createSection({
     id: "specs-panel",
@@ -226,13 +240,6 @@ export const DOC_SECTIONS: DocsSection[] = [
     text: aiAssistantText,
     Shortcuts: AiAssistantShortcuts,
     shortcutsText: aiAssistantShortcutsText,
-  }),
-  createSection({
-    id: "keyboard-shortcuts",
-    title: "Keyboard Shortcuts",
-    group: "General",
-    Content: KeyboardShortcutsContent,
-    text: keyboardShortcutsText,
   }),
   createSection({
     id: "cli",

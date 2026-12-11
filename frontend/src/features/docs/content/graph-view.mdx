@@ -1,64 +1,56 @@
-The Graph view shows all Iceberg metadata objects in your selected range as a directed acyclic graph. Each node is a file, except the Catalog node, the Current metadata node, and deletion vectors, which get one node each even when several share a Puffin file. Links connect node edges, with arrowheads pointing from parent to child.
-
-The metadata files in the range start at the first file written while the start snapshot was current and end at the last file written while the end snapshot was current. For snapshots on `main`, IceGraph reads this from the table's snapshot log, the same way Iceberg's own `metadata_log_entries` table does, so rollbacks and snapshots published after they were staged are placed exactly. Iceberg keeps no history for other branches, so their snapshots are approximated and may include extra metadata files: a snapshot a branch points to stays open up to the newest file, a snapshot that a branch has moved past ends when the last snapshot built on top of it was committed, and a snapshot left behind by a dropped or reset branch ends just before the next snapshot committed anywhere in the table. Snapshots whose snapshot log entries were removed when older snapshots expired are approximated the same way. Tags never extend a range. When the metadata files around a selected snapshot are no longer in the metadata log, the range edge is placed at the snapshot's commit time and the issues panel says so.
+The Graph view draws every Iceberg file in your selected range as a graph, from the catalog at the top down to the data files. Arrows point from a file to the files it references. The Overview page explains what each level means.
 
 ### Node types
 
-- **Metadata file** - JSON file describing the full state of the table at one point in time: schema, partition spec, properties, and the snapshots it knows of. It links only to the snapshots it points to: its current snapshot and the head of each branch. The other snapshots it lists, kept for time travel until they expire, are not linked; they appear in `pointed_snapshots_files` in its details panel. The statistics files it lists appear in `pointed_table_statistics_files` and `pointed_partition_statistics_files`. Its `format_version` is the Iceberg format version the table had when the file was written
+- **Catalog** - the table's entry point, drawn larger and labelled with the table name. It points to the current metadata file
 
-- **Snapshot** - Avro file that represents a point-in-time version of the table produced by a data operation (append, overwrite, etc.)
+- **Current metadata** - the table's current metadata file, shown below the Catalog when it is newer than your range
 
-- **Manifest** - tracks which data files exist and stores per-file statistics
+- **Metadata file** - a JSON file describing the whole table after one commit. It links to its current snapshot and to each branch head
 
-- **Data file** - the actual Parquet, ORC, or Avro file containing your rows. IceGraph is not reading the data file: all of the data shown comes from the manifest entries that point at it. When available, the details panel also shows human-readable per-column metrics derived from the manifest entry, including the inferred metadata size that is not represented by reported column sizes. On format version 3 tables, files written by an update or merge can also show metrics for `_row_id` and `_last_updated_sequence_number`.
+- **Snapshot** - one version of the table, created by a write. The node is its manifest list file
 
-- **Position delete** - file listing deleted rows by data file path and row position. `row_count` is the number of deleted positions
+- **Manifest** - lists data or delete files with their partitions and statistics
 
-- **Equality delete** - file of column values; every row matching one of them is deleted. `row_count` is the number of these values, not the number of rows they delete
+- **Data file** - holds the rows. IceGraph never opens data files: everything shown comes from the manifests that list them
 
-- **Deletion vector** - a format version 3 delete: a bitmap of deleted row positions for one data file, stored in a Puffin file. One Puffin file can hold deletion vectors for many data files, so each deletion vector is its own node, with its own partition, row count, and status in each manifest. Its node ID is the Puffin file path followed by `#` and its `content_offset`. `referenced_data_file` is the data file it deletes from, `row_count` is the number of deleted rows, `content_size_in_bytes` is the size of the vector, and `file_size_in_bytes` is the size of the whole Puffin file. A **deletes from** link points from each deletion vector to its `referenced_data_file` when that data file is in the graph, curving out to the right of the column
+- **Position delete** - lists deleted rows by data file and row position
 
-On format version 3 tables, snapshots, data manifests, and data files show `first_row_id`, where their row IDs start; snapshots also show `added_rows`. If branches gave a manifest or file different row IDs, `first_row_id_by_snapshot` lists each value instead.
+- **Equality delete** - deletes every row that matches its column values. Its row count is the number of values, not the number of rows deleted
 
-- **Table statistics** - Puffin file with column statistics, such as distinct value counts, for one snapshot. Drawn in amber left of the metadata files and linked from the metadata file that added it. IceGraph shows what the metadata file says about it, without opening it
+- **Deletion vector** - a format version 3 delete: a bitmap of deleted rows for one data file, stored in a Puffin file. A **deletes from** link points to that data file
 
-- **Partition statistics** - Parquet file with per-partition counts, such as records, files, and deletes, for one snapshot. Drawn in silver left of the metadata files and linked from the metadata file that added it. IceGraph opens it and shows how the data is spread across partitions, plus a sample of the most recently updated partitions. The distribution caption **Per partition across all partitions** means it covers every partition in the statistics file. The details show `partitions_with_deletes` as a separate count, counting a partition when it has position delete files, equality delete files, or deletion vectors, and treating missing or null counts as zero. Samples use a shared set of fields across the collected statistics files. Sample partitions use the same formatting and per-field details as data files. Only the newest files, up to a configured limit, are opened; older files show only their metadata fields and a warning
+- **Table statistics** (amber) and **Partition statistics** (silver) - optional statistics files, drawn left of the metadata file that added them. Partition statistics show how data is spread across partitions
 
-- **Catalog** - not a file. It is the entry point to the table: the catalog is what points to the table's current metadata file, and every read of the table starts there. It is drawn larger and highlighted, labelled with the table name, and sits at the top of the metadata column. When the selected range includes the current metadata file, which is then the main metadata file, the catalog has a downward arrow to it. Its details show the table properties that do not change between updates: name, UUID, location and format version
+- **Unreadable file** (red) - a file that could not be read. Its details show why, and the rest of the graph still loads
 
-- **Current metadata** - the table's current metadata file when it is newer than the selected range. It is drawn in the same color as the main metadata file, just below the Catalog, and the Catalog points to it instead of to the main metadata file. Once it shows a file, it has a dashed downward arrow to the main metadata file, since the current metadata file lists the main metadata file in its metadata log, and it is part of the lineage like any other node. Its details panel shows the **Virtual read** badge, since IceGraph shows only its file name and path and does not read it. It is looked up again each time the Graph view opens or the page is refreshed, even when the graph itself is restored from the browser cache, so it is labelled **loading** until the lookup finishes. When the lookup shows the main metadata file is current, this node is removed and the Catalog points to the main metadata file. If the lookup fails, the node is labelled **unavailable** and its details show the error
+### Exploring
 
-- **Unreadable file** - a file whose metadata could not be obtained is drawn in red and shows the reason in its details panel. The rest of the graph still loads
-
-### Interactions
-
-- Click a node to select it and open its details in the side panel
-
-- Press **Ctrl+F** (**⌘F** on Mac) to find nodes. In the Graph view this opens the graph's own search box instead of the browser's find bar. Type part of a node's name, file path, or node type: every matching node gets a yellow ring on the graph and is listed below the box. Click a result, or use the arrow keys and **Enter**, to center on that node and select it, the same as clicking it on the graph. The search stays open so you can go through the other results. Only visible nodes are searched, so in Lineage Traversal mode nodes outside the highlighted lineage are skipped. **Esc** closes the search
-
-- Show one partition of a manifest: in a manifest's details panel, click the **▸** button on the left of a row in **Partitions**. The graph switches to Lineage Traversal mode and highlights the manifest's lineage, but of the manifest's own files it shows only those in that partition, together with what descends from them. This is a partial view of the manifest: its node gets a dashed amber outline, the selected partition row is highlighted, and a **Partial view** notice under the toolbar names the manifest and the partition. Click **Show full manifest** in the notice to see all of the manifest's files again. **Reset Full View**, or moving to another node's lineage, also ends the partial view
-
-- The selected node, the highlighted lineage and its selected manifest partition, the Inspect or Lineage Traversal mode, and the search text are kept in the page URL, so a copied link reopens the same view and the browser Back and Forward buttons step through the nodes you visited. Leaving the Graph view clears them
-
-- Drag a node to reposition it
-- Scroll to zoom, drag the background to pan. When zoomed out far enough that text would be unreadable, node and link labels are hidden and only the boxes and arrows are drawn
+- Click a node to open its details. Drag nodes to move them, scroll to zoom, and drag the background to pan
+- Press **Ctrl+F** (**⌘F** on Mac) to search nodes by name, path, or type, then pick a result to jump to it
+- In **Lineage Traversal** mode, clicking a node highlights its lineage: the files above and below it. **Inspect** locks the current lineage so you can click around it. **Reset Full View** shows everything again
+- In a manifest's **Partitions**, click **▸** on a row to show only that partition's files. **Show full manifest** brings the rest back
+- The selected node and view are kept in the URL, so a copied link reopens the same view
 
 ### Details panel
 
-The panel on the right lists every metadata field for the selected node. The header shows the file type, path, and timestamp; fields below use the same layout as Timeline and other views.
+The panel lists every metadata field of the selected node.
 
-- **Partitions** - one row per complete partition, in stored field order, with `name = formatted_value` segments. Hover, focus, or click a segment for its `name`, raw `value`, and `formatted_value`. Fields whose name ends in `_hour` show their value as an hour labeled `UTC`; other values are shown as stored. The `UTC` label is how IceGraph decodes the stored hour count, not necessarily the source column's timezone: for a `timestamp` column without a timezone, the hour is in whatever local time the writer used. Unpartitioned files show `Root (unpartitioned)`.
-
-- **Virtual read** - data files, position and equality delete files, and table statistics files show this badge at the top of the panel when the backend marks them as virtually read, and the Current metadata node always shows it. Hover, focus, or click the label for its explanation: details come from Iceberg metadata. IceGraph does not read this file or verify that it exists.
-
-- **Resize** - drag the grip handle on the left edge of the panel to widen it. Wider panels give text fields more room and show more lines before you need to expand a field.
-
-- **Fullscreen** - click the expand button in the panel header to fill the graph area. Click the compress button or press **Esc** to exit.
-
-- **Copy** - use the button beside the node heading for its complete backend details as JSON, or an individual field's clipboard icon for just that value.
-
-- **Long values** - fields with many lines can be expanded or collapsed individually with **▼** / **▲**.
+- **Partitions** shows each partition as `name = value`. Hover a value for its raw form
+- **Virtual read** marks files whose details come only from Iceberg metadata. IceGraph did not open them or check that they exist
+- Drag the panel's left edge to widen it, or use the expand button to make it fullscreen
+- Copy the whole node as JSON with the button beside its heading, or a single field with its copy icon
 
 ### Reading the graph
 
-Nodes shared across multiple snapshots mean Iceberg reused those files, data that didn't change is never rewritten. Seeing many shared data files between snapshots is normal and efficient. A snapshot with no shared manifests or data files means a full overwrite occurred.
+Nodes shared by several snapshots are files Iceberg reused: data that didn't change is never rewritten, so many shared files is normal and efficient. A snapshot that shares no files with the one before it means a full rewrite, such as a compaction or an overwrite. Check its Timeline event to see which.
+
+### Tip: start with a narrow snapshot range
+
+Loading all snapshots at once produces an overwhelming graph. Start with the 2–7 most recent snapshots and expand only if you need more history.
+
+### Tip: reuse cached graphs
+
+IceGraph keeps recent graphs in your browser for 24 hours. Refreshing the page, opening the same link in another tab, or using **View in graph** reuses the saved graph instead of rebuilding it.
+
+Click **Recompile graph** in the navbar to rebuild it, for example when files were removed from the table since it was built.

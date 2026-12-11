@@ -1,1 +1,17 @@
-Shows the partition's files as a graph, with the snapshot and the manifests that hold them. Deletion vectors link to their data file with **deletes from** connections, as in the table Graph view. A manifest or manifest list that can't be read is shown with its error, and the rest of the partition still loads. Search, selection, lineage, and keyboard shortcuts work as in the table Graph view.
+Graph shows the partition's files as a graph: the snapshot at the top, the manifests that list the partition's files, and the data and delete files themselves. Arrows point from a file to the files it references. It works like the table Graph, with these differences:
+
+- It shows a single snapshot, so there are no metadata files, catalog, or statistics files
+- It shows only the partition's files and the manifests that may hold them, skipping manifests that can't
+- **Undecided files**, which may or may not belong to the partition, have a dashed gray outline
+
+### Exploring
+
+- Click a node to open its details. Drag nodes to move them, scroll to zoom, and drag the background to pan
+- Press **Ctrl+F** (**⌘F** on Mac) to search nodes by name, path, or type, then pick a result to jump to it
+- In **Lineage Traversal** mode, clicking a node highlights the files above and below it. **Inspect** locks the current lineage, and **Reset Full View** shows everything again
+- Deletion vectors link to the data file they delete from with **deletes from** arrows
+- A manifest list or manifest that can't be read is drawn in red with its error, and the rest of the partition still loads
+
+### Details panel
+
+The panel lists every metadata field of the selected node, with the same partition display, **Virtual read** badge, resizing, fullscreen, and copy buttons as the table Graph.

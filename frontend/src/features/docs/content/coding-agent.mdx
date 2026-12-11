@@ -1,21 +1,21 @@
 import { BASE_PATH } from "../../../appConstants";
 
-IceGraph ships an AI-assistant **skill** so you can ask an agent to inspect and debug your tables directly - list tables, read snapshot history, pull the metadata graph, and get links back into this UI, all in plain language.
+IceGraph ships an AI-assistant **skill**, so you can ask a coding agent to inspect and debug your tables in plain language: list tables, read snapshot history, pull the metadata graph, and get links back into this UI.
 
 ### Claude Code
 
-Ships as a plugin. Inside Claude Code, run:
+Inside Claude Code, run once:
 
 ```bash
 /plugin marketplace add YanivZalach/IceGraph
 /plugin install icegraph
 ```
 
-This is a **one-time install** - once it's done, the plugin is available in every future Claude Code session on that machine, not just the current one.
+The plugin is then available in every Claude Code session on that machine.
 
-### Other coding agents / Manual install
+### Other coding agents
 
-No plugin system needed - the skill is a single, self-contained instructions file. Grab it, then tell your agent to read and follow it:
+The skill is a single instructions file. Download it and tell your agent to follow it:
 
 <a
   href={BASE_PATH + "/SKILL.md"}
@@ -29,6 +29,4 @@ No plugin system needed - the skill is a single, self-contained instructions fil
 Read the SKILL.md file I just downloaded and follow it as your instructions whenever you work with Iceberg tables and IceGraph.
 ```
 
-### Requirements
-
-Nothing to set up ahead of time - the agent checks for `icegraph-client` itself, gives you the right install command if it's missing, and asks for your server's address and any auth it needs as you go.
+No setup is needed ahead of time. The agent checks for `icegraph-client`, tells you how to install it if it's missing, and asks for your server's address as it goes.

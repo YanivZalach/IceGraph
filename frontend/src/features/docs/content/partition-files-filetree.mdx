@@ -1,1 +1,19 @@
-Lists the partition's files. **Group by**, above the list, groups the files by any partition fields that are not part of the filter, in the order you click them; **None** shows one flat list. Search matches file paths and partition values. Select a file or a group to inspect it.
+FileTree shows the partition's data and delete files as a folder tree, showing the files that match it at the chosen snapshot, plus any files whose partition can't be determined. It works like the table FileTree, with these differences:
+
+- There is no branch, snapshot, or added-files choice. The snapshot is the one you picked when opening Partition Files
+- **Group by** chooses how the tree is built: click any partition fields that are not part of your filter, in the order you want them nested. **None** shows one flat list
+- Files are split into **Matched files** and **Undecided files**, the files that may or may not belong to the partition
+- Search matches file paths and partition values
+
+### Using it
+
+- Expand folders to see files, or use **Expand all** and **Collapse all**
+- Check files, or use **Select all**, then **Copy paths** to copy their storage paths
+- **View in graph** opens a file in the partition Graph, in a new browser tab
+
+### Inspecting files and partitions
+
+Select a file or folder to see its file counts, sizes, row and delete counts, and **per-column statistics such as null percentages and value bounds**. Click a column heading to sort.
+
+- **Data rows (before deletes)** counts rows in data files. Deleted rows are shown separately, not subtracted
+- Files that could not be read are reported in a notice that explains why

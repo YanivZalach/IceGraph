@@ -1,0 +1,10 @@
+Once the graph for your snapshot range is ready, the table opens in four views. Each one looks at the same range from a different angle. Switch between them with the tabs in the navbar, or with `1` to `4`.
+
+- **Timeline** - what happened to the table, event by event: writes, schema changes, branch moves. Start here to find the commit you care about
+- **Metadata** - the table's structure and settings as of the end of your range: schema, partitioning, properties, and snapshot totals
+- **FileTree** - the data and delete files of one snapshot as a folder tree, grouped by partition, with per-file and per-partition statistics
+- **Graph** - every Iceberg file in the range and how they reference each other, from the catalog down to the data files
+
+The views are linked: **View in graph** in Timeline and FileTree opens the matching node in the Graph.
+
+The range, the selected FileTree snapshot, and the selected Graph node are kept in the URL, so a copied link reopens that view.

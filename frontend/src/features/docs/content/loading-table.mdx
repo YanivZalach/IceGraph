@@ -1,33 +1,32 @@
-### 1. Enter the table name
+### 1. Find the table
 
-From the Home page, search for your Iceberg table. The list below the search field shows the tables from the backend's catalog (the Spark catalog, or the Iceberg catalogs attached to a DuckDB server) and narrows as you type. The search is fuzzy, so letters can be skipped and words separated by spaces or dots are matched in order. For example, `db evt` finds `db.events`. Each result shows the table name, with its catalog and database below it, and matching letters are highlighted. Hover over a result to see its full name. The best matches are listed first, and the top match is highlighted. Click a table to open it, or press Enter to open the highlighted one. Use the arrow keys to highlight a different table, and press Esc to clear the search. When the search is empty, the list shows your recently opened tables in a **Recent** section above the catalog in a **Tables** section. Each section appears only when it has tables and shows how many it holds. The list shows the first 100 results, so keep typing to narrow a large catalog. When the non-Iceberg catalogs are included, the list notes that non-Iceberg tables may also appear.
+On the Home page, search for your Iceberg table. The search is fuzzy: `db evt` finds `db.events`. Click a table or press Enter to open the highlighted one. With an empty search, the list shows your recently opened tables first.
 
-To open a table that is not listed, type its fully-qualified name (e.g. `database.table_name` ). The last result then offers to open the name as typed. When nothing matches, it is the only result, so pressing Enter opens it.
+To open a table that is not listed, type its full name, such as `database.table_name`, and pick the last result.
 
-IceGraph saves the table list in your browser, so it appears immediately when the page opens. The bar below the list shows how many tables it holds and how long ago it was updated. A saved list older than the backend's refresh interval (23 hours by default) is refreshed automatically in the background, while the saved list stays visible. Click the refresh icon to reload the list from the catalog at any time. If a refresh fails, the saved list is kept and the error is shown with a **Retry** button.
+The table list is saved in your browser and refreshed automatically. Click the refresh icon to reload it from the catalog.
 
 ### 2. Pick a snapshot range
 
-IceGraph shows the table's snapshot history as a single table, newest first and grouped by day. Each row shows the snapshot's operation, its ID, and its time; hover over the time to see the full timestamp. The table starts with the most recent snapshots. Click **Load older snapshots** near the bottom to add the next older batch to the list, as many times as you need. The row disappears once the whole history is listed. Click a snapshot to start a range, then click a second snapshot to finish it. The two ends are ordered automatically, and the range is inclusive. Clicking once more starts a new range. Click **Latest** at the top to end the range at the newest snapshot, or **Full history** at the bottom to start from the table's first snapshot. Full history is not recommended for tables with many snapshots, since it is slow to build and produces a cluttered graph. A smaller range loads faster and produces a less cluttered graph. Click **Generate Graph** or press Enter to continue. The graph is prepared inside the card, which shows its progress, and the Timeline opens once it is ready. While the graph or the partition files are being prepared, the other card stays visible but its button is disabled. A table with no snapshots yet shows a note instead of the list, and you can still generate its graph.
+The table's snapshot history is listed newest first, grouped by day. Click one snapshot to start a range and a second to end it. Both ends are included.
 
-The page also shows the table's latest metadata without building a graph. The metadata file and current snapshot statistics appear above the list, and the schema, partitioning, sort order, technical details, and metadata JSON appear below it. The Schema, Spec, and Order links and the navbar **Specs** button open the Specs panel here as well.
+- **Latest** ends the range at the newest snapshot
+- **Full history** starts the range at the table's first snapshot. It is slow and cluttered on tables with many snapshots
+- **Load older snapshots** adds the next batch of older snapshots to the list
 
-When the table uses an Iceberg format version other than 1, 2, or 3, a warning above the metadata says that IceGraph currently supports format versions 1, 2, and 3. You can still pick a range and build the graph, but some information may be incomplete or inaccurate.
+Click **Generate Graph** or press Enter. A smaller range loads faster and gives a cleaner graph. The Timeline opens once the graph is ready.
 
-When the table has a `comment` property, its text appears below the table name. The Schema section shows column documentation when recorded and provides a Spark SQL example for adding it.
+The same page also shows the table's latest metadata, such as its schema, partitioning, and statistics, without building a graph.
 
 ### 3. Wait for the graph
 
-IceGraph prepares the graph in place of the snapshot list, so the table's latest metadata stays visible around it. The loading panel shows which preparation steps are active and how many have completed, including the final graph build. Large ranges with many data files may take a moment. Once ready, you land on the Timeline view. If preparation fails, the panel shows the error and a button to return to the snapshot list with your range kept.
+The loading panel shows each preparation step as it completes. Large ranges may take a moment. If preparation fails, the panel shows the error and lets you go back with your range kept.
 
-### Tables IceGraph can't analyze
+### When a table can't be analyzed
 
-IceGraph only analyzes Iceberg tables. When the table you entered isn't an Iceberg table, for example a Hive or Parquet table, the snapshot selection page and the Graph view show a single page with the "not an Iceberg table" error at the top. Below the error, IceGraph shows the table's description from Spark's `DESCRIBE FORMATTED` so you can still see what the table is: its schema, its partitions, its table properties, and the detailed table information such as the provider and location. A table that doesn't exist shows Spark's "not found" error instead, without a description.
-
-If Spark can describe the table but can't read its schema or its table properties, for example a view over a table that was dropped, a Warning above the description shows Spark's error. The description still appears: without a readable schema, the columns are listed as Spark describes them, in a Columns section, and without readable properties, they appear as Spark's single raw Table Properties row.
-
-When Spark can't read an Iceberg table's current metadata file, for example because the file was deleted or moved, the snapshot selection page and the Graph view show a single "Metadata File Unreachable" page. That file is the table's entry point, the metadata file the catalog points to, so the table can't be loaded until the file is restored or the catalog points to a readable metadata file. The page shows the path of that metadata file. Any other error from Spark is shown as Spark reports it. Neither case shows a description, since Spark can't describe a table it can't read.
+- **Not an Iceberg table**: IceGraph shows the error and, below it, the table's description from Spark so you can still see what it is
+- **Metadata file unreachable**: the file the catalog points to was deleted or moved, so the table can't be loaded until it is restored
 
 ### Switching tables
 
-While viewing a table, on the snapshot selection page or any table view, click the table name in the navbar to change tables. A search window opens over the page. Search for a table as on the Home page and open it. Press Esc to clear the search, then Esc again or click outside the window to close it. IceGraph opens the new table in a separate browser tab so your current page stays loaded. The navbar **Docs** button and the IceGraph logo, which leads to the Home page, also open in a new tab, so your selected range and loaded graph are kept.
+Click the table name in the navbar to search for another table. It opens in a new browser tab, so your current page stays loaded. The **Docs** button and the IceGraph logo also open in a new tab.
