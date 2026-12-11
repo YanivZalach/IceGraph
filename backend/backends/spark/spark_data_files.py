@@ -84,7 +84,6 @@ class SparkDataFiles(SparkBackendBase, DataFilesPort):
         for manifest, isolated in zip(manifests, isolated_reads):
             if isolated.error is not None:
                 manifest_errors.setdefault(manifest.path, []).append(isolated.error)
-
                 continue
 
             if avro_df is None:
