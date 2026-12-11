@@ -201,6 +201,8 @@ particular table in focus.
   mocked deployment); a real server has none.
 - To link to a table before graph generation, use
   `<base_url>/snapshots-selection?table=<uri-encoded database.table>`.
+- In the IceGraph desktop app, `<base_url>/setup` opens Backend settings, where the user chooses
+  the backend. A server deployment has no settings page: it is configured with environment variables.
 - URI-encode `table`, `select_node_id`, `lineage_node_id`, `lineage_partition`, and `graph_search`.
 - `select_node_id` is a node's `node_id` — get it from a `graph` command's `nodes` output. It is
   the node's Iceberg file path, except for a deletion vector, which shares its Puffin file with
@@ -342,7 +344,7 @@ To point the user at an explanation in the in-app documentation, link to
 `<base_url>/docs?section=<section id>`. An unknown or missing `section` opens the Overview. Section
 IDs, by nav group:
 
-- Getting Started: `overview`, `coding-agent`, `loading-a-table`
+- Getting Started: `overview`, `desktop-app`, `coding-agent`, `loading-a-table`
 - General: `specs-panel`, `issues-panel`, `ai-assistant`, `cli`
 - Partition Files: `partition-files`, `partition-files-filetree`, `partition-files-graph`
 - Table Views: `table-views`, `timeline-view`, `metadata-view`, `filetree-view`, `graph-view`

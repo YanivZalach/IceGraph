@@ -2254,6 +2254,10 @@ const buildPartitionFiles = ({ snapshotId, filters }) => {
 };
 
 export const handlers = [
+  http.get("/api/v1/desktop/settings", () => {
+    return HttpResponse.json({ error: "Not found" }, { status: 404 });
+  }),
+
   http.get("/api/v1/tables", () => {
     return HttpResponse.json({
       tables: ["default.events"],

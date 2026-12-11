@@ -193,6 +193,7 @@ the session. Leave the servers running at handoff and say how to stop the sessio
   [`docs/agents/skills/duckdb-backend/SKILL.md`](docs/agents/skills/duckdb-backend/SKILL.md)
 - Backend PyIceberg conventions, read before writing PyIceberg code:
   [`docs/agents/skills/pyiceberg-backend/SKILL.md`](docs/agents/skills/pyiceberg-backend/SKILL.md)
+- Desktop app, its launcher and its packaging: [`docs/agents/desktop-app.md`](docs/agents/desktop-app.md)
 - Browser graph-cache contract: [`docs/browser-graph-cache.md`](docs/browser-graph-cache.md)
 - AI assistant mechanism: [`docs/ai-assistant.md`](docs/ai-assistant.md)
 

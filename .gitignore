@@ -16,3 +16,4 @@ frontend/public/mockServiceWorker.js
 frontend/public/SKILL.md
 .playwright-mcp/
 .omp/
+backend/static/

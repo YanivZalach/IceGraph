@@ -1,7 +1,9 @@
+import { useQuery } from "@tanstack/react-query";
 import { Link, useRouterState, useSearch } from "@tanstack/react-router";
 import logo from "../../assets/icegraph.png";
 import { useTableSpecs } from "../specs/tableSpecs";
 import { cn } from "../../shared/lib/cn";
+import { desktopSettingsQueryOptions } from "../desktop/api/desktopQueries";
 import TablePicker from "./TablePicker";
 import AnalyzeTabs from "./AnalyzeTabs";
 import PartitionFilterSummary from "./PartitionFilterSummary";
@@ -33,6 +35,8 @@ const NavBar = () => {
     select: (state) => state.location.pathname,
   });
   const search = useSearch({ strict: false });
+  const { data: desktopSettings } = useQuery(desktopSettingsQueryOptions());
+  const isDesktop = desktopSettings !== undefined && desktopSettings !== null;
   const {
     detailsOpen,
     setDetailsOpen,
@@ -87,6 +91,16 @@ const NavBar = () => {
             inactiveProps={{ className: navTabClass(false) }}
           >
             Docs
+          </Link>
+        )}
+
+        {!isTableContext && isDesktop && (
+          <Link
+            to="/setup"
+            activeProps={{ className: navTabClass(true) }}
+            inactiveProps={{ className: navTabClass(false) }}
+          >
+            Backend settings
           </Link>
         )}
 

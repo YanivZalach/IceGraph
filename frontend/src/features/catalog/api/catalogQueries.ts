@@ -1,7 +1,11 @@
-import { queryOptions } from "@tanstack/react-query";
+import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { z } from "zod";
 import { fetchFromApi } from "../../../shared/lib/api";
-import { getCachedValue, setCachedValue } from "../../../shared/lib/indexedDb";
+import {
+  deleteCachedValue,
+  getCachedValue,
+  setCachedValue,
+} from "../../../shared/lib/indexedDb";
 
 const SAVED_CATALOG_KEY = "catalog-tables:v1";
 
@@ -70,3 +74,15 @@ export const catalogQueryOptions = (isEnabled: boolean) =>
     staleTime: (query) =>
       (query.state.data?.data.browser_refresh_seconds ?? 0) * 1000,
   });
+
+// Forgets the table list, for when the backend it came from was replaced.
+export const clearSavedCatalog = async (
+  queryClient: QueryClient,
+): Promise<void> => {
+  queryClient.removeQueries({ queryKey: ["catalog"] });
+  try {
+    await deleteCachedValue(SAVED_CATALOG_KEY);
+  } catch (cacheError) {
+    console.warn("Failed to forget the saved table list", cacheError);
+  }
+};

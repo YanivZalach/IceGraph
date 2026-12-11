@@ -10,6 +10,8 @@ from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from assistant.assistant_routes import assistant_blueprint, assistant_jobs
 from backends.backend_provider import backend_analysis_errors, close_backend, get_backend, validate_backend_settings
 from base_classes.utils import collect_graph_metadata_file, verify_iceberg_table
+from desktop.desktop_routes import desktop_blueprint, reject_foreign_requests
+from desktop.desktop_session import desktop_session
 from env import Env
 from graph.graph_routes import graph_blueprint, graph_jobs
 from icegraph_logger import logger
@@ -24,6 +26,9 @@ app.json.sort_keys = False
 app.register_blueprint(assistant_blueprint)
 app.register_blueprint(graph_blueprint)
 app.register_blueprint(partition_files_blueprint)
+app.register_blueprint(desktop_blueprint)
+if Env.ICEGRAPH_DESKTOP:
+    app.before_request(reject_foreign_requests)
 
 
 @app.route("/metrics", methods=["GET"])
@@ -158,21 +163,25 @@ def _force_exit():
     os._exit(1)
 
 
-if __name__ == "__main__":
+def run_server() -> None:
     try:
         validate_backend_settings()
 
     except RuntimeError as error:
         logger.error(str(error))
-        sys.exit(1)
+        if not Env.ICEGRAPH_DESKTOP:
+            sys.exit(1)
+
+    if Env.ICEGRAPH_DESKTOP:
+        desktop_session.start_watch()
 
     try:
         if Env.PRODUCTION_MODE:
             from waitress import serve
 
-            serve(app, host="0.0.0.0", port=Env.APPLICATION_PORT, threads=Env.WSGI_THREADS)
+            serve(app, host=Env.APPLICATION_HOST, port=Env.APPLICATION_PORT, threads=Env.WSGI_THREADS)
         else:
-            app.run(host="0.0.0.0", port=Env.APPLICATION_PORT, debug=True)
+            app.run(host=Env.APPLICATION_HOST, port=Env.APPLICATION_PORT, debug=True)
 
     finally:
         watchdog = threading.Timer(Env.MAX_GRACEFUL_SHUTDOWN_TIME_SECONDS, _force_exit)
@@ -184,3 +193,7 @@ if __name__ == "__main__":
         partition_files_jobs.shutdown()
         assistant_jobs.shutdown()
         logger.info("Compute executor pool shutdown")
+
+
+if __name__ == "__main__":
+    run_server()
