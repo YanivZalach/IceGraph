@@ -1,7 +1,7 @@
 from dataclasses import dataclass, field
 from typing import Any, Optional
 
-from backends.duckdb.duckdb_utils import DATA_FILE_CONTENT_DATA, MANIFEST_ENTRY_STATUS_DELETED, map_to_key_value_list
+from backends.port_values import DATA_FILE_CONTENT_DATA, MANIFEST_ENTRY_STATUS_DELETED, map_to_key_value_list
 from backends.ports.data_files_port import DataFileRow, DataFilesPort, DataFilesResult, ManifestToRead
 from backends.pyiceberg.pyiceberg_backend_base import PyIcebergBackendBase
 from backends.pyiceberg.pyiceberg_values import AvroRecords, read_avro_records

@@ -29,6 +29,10 @@ storage settings are PyIceberg's own configuration (`PYICEBERG_CATALOG__<NAME>__
   | `catalog_port.py` | Table list, schema, properties, describe rows |
 
 - `backend/backends/errors.py`: `TableAnalysisError`, the backend-neutral user error.
+- `backend/backends/port_values.py`: helpers that shape values into the port types and format UTC
+  timestamps, shared by the DuckDB and PyIceberg implementations.
+- `backend/backends/catalog_description.py`: builds the table description from Iceberg metadata, shared
+  by the DuckDB and PyIceberg implementations.
 - `backend/backends/spark/`: the Spark implementation. Its rules are in the
   [Spark backend skill](skills/spark-backend/SKILL.md).
 - `backend/backends/duckdb/`: the DuckDB implementation, a client of a DuckDB 2.x server over Quack. Its

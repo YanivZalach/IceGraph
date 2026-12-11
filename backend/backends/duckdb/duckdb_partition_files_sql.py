@@ -3,14 +3,8 @@ from datetime import date
 from decimal import Decimal
 from typing import Any, Optional
 
-from backends.duckdb.duckdb_utils import (
-    DATA_FILE_CONTENT_DATA,
-    MANIFEST_ENTRY_STATUS_DELETED,
-    quote_identifier,
-    sql_int,
-    sql_optional_int,
-    sql_string,
-)
+from backends.duckdb.duckdb_utils import quote_identifier, sql_int, sql_optional_int, sql_string
+from backends.port_values import DATA_FILE_CONTENT_DATA, MANIFEST_ENTRY_STATUS_DELETED
 from backends.ports.partition_files_port import PartitionManifestRead
 
 MAX_DECIMAL_PRECISION = 38

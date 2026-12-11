@@ -5,7 +5,7 @@ from typing import Any, Optional
 import pyarrow.orc as orc
 import pyarrow.parquet as pq
 
-from backends.duckdb.duckdb_utils import to_spark_value
+from backends.port_values import to_spark_value
 from backends.ports.statistics_port import PartitionStatisticsReadResult, PartitionStatisticsRow, PartitionStatisticsSource
 from backends.pyiceberg.pyiceberg_backend_base import PyIcebergBackendBase
 from backends.pyiceberg.pyiceberg_values import read_avro_records

@@ -3,7 +3,8 @@ from typing import Any, Optional
 
 from backends.duckdb.duckdb_backend_base import DuckDbBackendBase
 from backends.duckdb.duckdb_data_files_sql import build_data_files_sql, build_partition_types_sql
-from backends.duckdb.duckdb_utils import avro_probe_sql, map_to_key_value_list, to_spark_binary
+from backends.duckdb.duckdb_utils import avro_probe_sql
+from backends.port_values import map_to_key_value_list, to_spark_binary
 from backends.ports.data_files_port import DataFileRow, DataFilesPort, DataFilesResult, ManifestToRead
 
 

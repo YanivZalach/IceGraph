@@ -3,8 +3,9 @@ from arrow import Arrow
 
 from backends.duckdb.duckdb_metadata_log import DuckDbMetadataLog, MetadataLogEntry
 from backends.duckdb.duckdb_metadata_sql import current_fields_sql, metadata_files_sql, table_metadata_sql
-from backends.duckdb.duckdb_utils import cutoff_micros, format_epoch_millis, text_probe_sql
+from backends.duckdb.duckdb_utils import text_probe_sql
 from backends.errors import TableAnalysisError
+from backends.port_values import cutoff_micros, format_epoch_millis
 from backends.ports.metadata_port import (
     CurrentMetadataFields,
     CurrentMetadataLogEntry,

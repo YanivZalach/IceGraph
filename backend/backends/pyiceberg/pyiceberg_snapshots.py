@@ -3,7 +3,7 @@ from typing import Any, Optional
 
 import arrow
 
-from backends.duckdb.duckdb_utils import cutoff_micros, format_epoch_millis
+from backends.port_values import cutoff_micros, format_epoch_millis
 from backends.ports.snapshots_port import SnapshotLookup, SnapshotMapRow, SnapshotRow, SnapshotsPort
 from backends.pyiceberg.pyiceberg_metadata_log import PyIcebergMetadataLog
 from backends.pyiceberg.pyiceberg_values import json_field_text, optional_int

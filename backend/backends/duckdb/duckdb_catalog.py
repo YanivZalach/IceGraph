@@ -1,8 +1,8 @@
 import json
 from typing import Any
 
+from backends.catalog_description import CatalogTableMetadata, catalog_table_metadata, describe_table_metadata
 from backends.duckdb.duckdb_backend_base import DuckDbBackendBase
-from backends.duckdb.duckdb_catalog_utils import CatalogTableMetadata, catalog_table_metadata, describe_table_metadata
 from backends.ports.catalog_port import CatalogPort, TableDescription
 from env import Env
 

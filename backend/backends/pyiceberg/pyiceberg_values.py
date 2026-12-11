@@ -23,7 +23,7 @@ from pyiceberg.types import (
     UUIDType,
 )
 
-from backends.duckdb.duckdb_utils import to_spark_binary
+from backends.port_values import to_spark_binary
 
 EPOCH_DATE = date(1970, 1, 1)
 EPOCH_DATETIME = datetime(1970, 1, 1)

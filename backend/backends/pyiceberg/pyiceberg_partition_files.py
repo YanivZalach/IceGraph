@@ -1,7 +1,7 @@
 import base64
 from typing import TYPE_CHECKING, Any, Optional
 
-from backends.duckdb.duckdb_utils import DATA_FILE_CONTENT_DATA, MANIFEST_ENTRY_STATUS_DELETED, map_to_key_value_list
+from backends.port_values import DATA_FILE_CONTENT_DATA, MANIFEST_ENTRY_STATUS_DELETED, map_to_key_value_list
 from backends.ports.partition_files_port import (
     ManifestListEntry,
     PartitionEntriesRead,

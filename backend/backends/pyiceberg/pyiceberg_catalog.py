@@ -3,7 +3,7 @@ from typing import Any
 
 from pyiceberg.typedef import Identifier
 
-from backends.duckdb.duckdb_catalog_utils import CatalogTableMetadata, catalog_table_metadata, describe_table_metadata
+from backends.catalog_description import CatalogTableMetadata, catalog_table_metadata, describe_table_metadata
 from backends.ports.catalog_port import CatalogPort, TableDescription
 from backends.pyiceberg.pyiceberg_backend_base import PyIcebergBackendBase
 
