@@ -72,7 +72,7 @@ have.
 icegraph [--base-url URL] [--token TOKEN] [--cookie COOKIE] [--no-verify-ssl] tables
 icegraph [...] snapshots <table> [-b/--before-snapshot-id ID]
 icegraph [...] metadata <table>
-icegraph [...] sparkdesc <table>
+icegraph [...] describe <table>
 icegraph [...] graph <table> [-s/--start-snapshot-id ID] [-e/--end-snapshot-id ID]
 ```
 
@@ -93,17 +93,19 @@ etc.) go to stderr, so stdout is always safe to parse directly.
   counts such as `total-records`, `total-data-files`, and `total-files-size-bytes`), and
   `warnings`, which maps a source to messages, such as a warning that only format versions 1, 2, and 3
   are currently supported.
-- `sparkdesc <table>` → `{spark_schema, spark_partitions, sections, properties, warnings}` for any table Spark
-  can resolve, Iceberg or not. Use it when another command reports that the table is not an Iceberg
-  table. `spark_schema` is the table schema as Spark reports it, with Spark type names (`int`,
-  `bigint`, `timestamp`, ...), in the Iceberg schema JSON layout (`struct`/`list`/`map`, `required`,
-  `doc`), without field IDs. `spark_partitions` lists the partitions as Spark reports them as
-  `[{name, value, comment}]`, empty when unpartitioned. `sections` lists the other
-  `DESCRIBE FORMATTED` sections as `{title, rows: [{name, value, comment}]}`, and `properties` maps
-  table property keys to values. If Spark cannot read the schema, `spark_schema` is `null` and the
-  column rows appear as a `Columns` section; if it cannot read the properties, `properties` is
-  `null` and the raw `Table Properties` row stays in its section. Each such fallback adds the Spark
-  error to `warnings`, which maps `spark_schema` or `properties` to a list of messages.
+- `describe <table>` → `{schema, partitions, sections, properties, warnings}` for any table the
+  backend can resolve. A Spark backend also describes non-Iceberg tables; a DuckDB or PyIceberg backend
+  describes Iceberg tables from their metadata. Use it when another command reports that the table is not an
+  Iceberg table. The content is backend-specific. `schema` is the table schema in the Iceberg schema
+  JSON layout (`struct`/`list`/`map`, `required`, `doc`): with Spark, Spark type names (`int`,
+  `bigint`, `timestamp`, ...) without field IDs; with DuckDB or PyIceberg, the Iceberg schema from the metadata.
+  `partitions` lists the partitions as `[{name, value, comment}]`, empty when unpartitioned.
+  `sections` lists the other description sections (with Spark, those of `DESCRIBE FORMATTED`) as
+  `{title, rows: [{name, value, comment}]}`, and `properties` maps table property keys to values.
+  If the backend cannot read the schema, `schema` is `null` and the column rows appear as a
+  `Columns` section; if it cannot read the properties, `properties` is `null` and the raw
+  `Table Properties` row stays in its section. Each such fallback adds the error to `warnings`,
+  which maps `schema` or `properties` to a list of messages.
 - `graph <table>` → `{nodes: [...], metadata: {...}, issues: {errors: {...}, warnings: {...}}}`.
   `errors` and `warnings` each map a source, such as a file path, to a list of messages.
   Each entry in `nodes` is one file's fields as a flat dict, with no wrapper object around them, so
@@ -199,6 +201,8 @@ particular table in focus.
   mocked deployment); a real server has none.
 - To link to a table before graph generation, use
   `<base_url>/snapshots-selection?table=<uri-encoded database.table>`.
+- In the IceGraph desktop app, `<base_url>/setup` opens Backend settings, where the user chooses
+  the backend. A server deployment has no settings page: it is configured with environment variables.
 - URI-encode `table`, `select_node_id`, `lineage_node_id`, `lineage_partition`, and `graph_search`.
 - `select_node_id` is a node's `node_id` — get it from a `graph` command's `nodes` output. It is
   the node's Iceberg file path, except for a deletion vector, which shares its Puffin file with
@@ -340,10 +344,10 @@ To point the user at an explanation in the in-app documentation, link to
 `<base_url>/docs?section=<section id>`. An unknown or missing `section` opens the Overview. Section
 IDs, by nav group:
 
-- Getting Started: `overview`, `coding-agent`, `loading-a-table`, `tips`
-- Table Views: `timeline-view`, `metadata-view`, `filetree-view`, `graph-view`
+- Getting Started: `overview`, `desktop-app`, `coding-agent`, `loading-a-table`
+- General: `specs-panel`, `issues-panel`, `ai-assistant`, `cli`
 - Partition Files: `partition-files`, `partition-files-filetree`, `partition-files-graph`
-- General: `specs-panel`, `issues-panel`, `ai-assistant`, `keyboard-shortcuts`, `cli`
+- Table Views: `table-views`, `timeline-view`, `metadata-view`, `filetree-view`, `graph-view`
 
 ## 5. Tracing a snapshot back to the Spark job that wrote it
 
