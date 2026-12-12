@@ -67,6 +67,8 @@ jobs:
         env:
           APPIMAGE_EXTRACT_AND_RUN: "1"
         run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends desktop-file-utils
           curl -fsSL -o build/appimagetool "$APPIMAGETOOL_URL"
           echo "$APPIMAGETOOL_SHA256  build/appimagetool" | sha256sum -c -
           chmod +x build/appimagetool
@@ -87,7 +89,7 @@ jobs:
         run: packaging/macos/build-dmg.sh "build/IceGraph-${ICEGRAPH_VERSION#v}-macos-arm64.dmg"
 
       - name: Upload the installer
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: desktop-${{ matrix.platform }}
           path: |
