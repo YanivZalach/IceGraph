@@ -41,11 +41,12 @@ jobs:
     name: Write release notes
     runs-on: ubuntu-latest
     needs: [docker, pypi, pages, desktop]
+    if: ${{ !cancelled() && needs.docker.result == 'success' && needs.pypi.result == 'success' && needs.pages.result == 'success' }}
     permissions:
       contents: write
     steps:
       - name: Download the desktop installers
-        uses: actions/download-artifact@v4
+        uses: actions/download-artifact@v8
         with:
           pattern: desktop-*
           path: desktop
@@ -67,6 +68,17 @@ jobs:
           GENERATED="$(gh api "repos/$REPO/releases/generate-notes" -f tag_name="$TAG" --jq .body)"
           CONTRIBUTORS="$(printf '%s\n' "$GENERATED" | grep -oE '@[A-Za-z0-9-]+' | sort -u | paste -sd , - | sed 's/,/, /g' || true)"
 
+          shopt -s nullglob
+          INSTALLERS=(desktop/*)
+          DESKTOP_KINDS=()
+          for INSTALLER in "${INSTALLERS[@]}"; do
+            case "$INSTALLER" in
+              *-setup.exe) DESKTOP_KINDS+=("Windows \`.exe\` installer") ;;
+              *.dmg) DESKTOP_KINDS+=("macOS (Apple silicon) \`.dmg\`") ;;
+              *.AppImage) DESKTOP_KINDS+=("Linux \`.AppImage\`") ;;
+            esac
+          done
+
           cat > "$NOTES_FILE" <<EOF
           ## Artifacts
 
@@ -74,7 +86,14 @@ jobs:
           | --- | --- |
           | 🐳 Docker image | \`docker pull $DOCKER_IMAGE:$TAG\`<br>[Docker Hub](https://hub.docker.com/r/$DOCKER_IMAGE/tags?name=$TAG) |
           | 🐍 Python client | \`pip install icegraph-client==$VERSION\`<br>[PyPI](https://pypi.org/project/icegraph-client/$VERSION/) |
-          | 🖥️ Desktop app | Windows \`.exe\` installer, macOS (Apple silicon) \`.dmg\`, Linux \`.AppImage\`, attached below. They are unsigned, see the [README](https://github.com/$REPO/blob/$TAG/README.md#desktop-app) for the first launch |
+          EOF
+
+          if [ "${#DESKTOP_KINDS[@]}" -gt 0 ]; then
+            DESKTOP_LIST="$(printf '%s, ' "${DESKTOP_KINDS[@]}")"
+            printf '| 🖥️ Desktop app | %s, attached below. They are unsigned, see the [README](https://github.com/%s/blob/%s/README.md#desktop-app) for the first launch |\n' "${DESKTOP_LIST%, }" "$REPO" "$TAG" >> "$NOTES_FILE"
+          fi
+
+          cat >> "$NOTES_FILE" <<EOF
           | 🌐 Live demo | [$DEMO_URL]($DEMO_URL) |
           | 📖 Docs | [${DEMO_URL}docs](${DEMO_URL}docs) |
           | Source | [GitHub](https://github.com/$REPO/tree/$TAG) |
@@ -94,4 +113,6 @@ jobs:
             gh release create "$TAG" --repo "$REPO" --title "IceGraph $TAG" --notes-file "$NOTES_FILE" --latest
           fi
 
-          gh release upload "$TAG" desktop/* --repo "$REPO" --clobber
+          if [ "${#INSTALLERS[@]}" -gt 0 ]; then
+            gh release upload "$TAG" "${INSTALLERS[@]}" --repo "$REPO" --clobber
+          fi
