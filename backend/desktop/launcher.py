@@ -90,14 +90,20 @@ def _wait_for_running_instance(instance_file: Path) -> Optional[str]:
 
 def _supervise(port: int, log: IO[str]) -> int:
     has_opened_browser = False
+    is_safe_mode = False
     while True:
-        server = _start_server(port, log)
+        server = _start_server(port, log, is_safe_mode)
         is_ready = _wait_until_ready(server)
         if not is_ready and server.process.poll() is None:
             _log(log, f"IceGraph server did not answer within {READY_TIMEOUT_SECONDS} seconds, stopping it")
             _stop(server.process)
 
             return STARTUP_FAILED_EXIT_CODE
+
+        if not is_ready and not is_safe_mode:
+            _log(log, f"IceGraph server exited with code {server.process.returncode} while starting, starting it without the saved settings")
+            is_safe_mode = True
+            continue
 
         if is_ready and not has_opened_browser:
             webbrowser.open(server.url)
@@ -108,14 +114,17 @@ def _supervise(port: int, log: IO[str]) -> int:
         if exit_code != RESTART_EXIT_CODE:
             return exit_code
 
+        is_safe_mode = False
 
-def _start_server(port: int, log: IO[str]) -> ServerProcess:
+
+def _start_server(port: int, log: IO[str], is_safe_mode: bool) -> ServerProcess:
     environment = {
         **os.environ,
         "ICEGRAPH_DESKTOP": "true",
         "APPLICATION_HOST": LOCAL_HOST,
         "APPLICATION_PORT": str(port),
         "PRODUCTION_MODE": "true",
+        "DESKTOP_SAFE_MODE": "true" if is_safe_mode else "false",
     }
     command = [sys.executable, SERVER_ARGUMENT] if getattr(sys, "frozen", False) else [sys.executable, str(ENTRY_SCRIPT), SERVER_ARGUMENT]
     creation_flags = subprocess.CREATE_NO_WINDOW if os.name == WINDOWS_OS_NAME else 0

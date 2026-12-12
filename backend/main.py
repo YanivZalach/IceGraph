@@ -10,7 +10,7 @@ from prometheus_client import CONTENT_TYPE_LATEST, generate_latest
 from assistant.assistant_routes import assistant_blueprint, assistant_jobs
 from backends.backend_provider import backend_analysis_errors, close_backend, get_backend, validate_backend_settings
 from base_classes.utils import collect_graph_metadata_file, verify_iceberg_table
-from desktop.desktop_routes import desktop_blueprint, reject_foreign_requests
+from desktop.desktop_routes import desktop_blueprint, reject_foreign_requests, startup_settings_error
 from desktop.desktop_session import desktop_session
 from desktop.desktop_unavailable_routes import desktop_unavailable_blueprint
 from env import Env
@@ -176,6 +176,11 @@ def run_server() -> None:
             sys.exit(1)
 
     if Env.ICEGRAPH_DESKTOP:
+        settings_error = startup_settings_error()
+        if settings_error is not None:
+            logger.error(settings_error)
+            sys.exit(1)
+
         desktop_session.start_watch()
 
     try:

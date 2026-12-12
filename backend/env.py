@@ -5,7 +5,8 @@ from dotenv import load_dotenv
 from desktop.config_file import read_saved_variables
 
 if os.getenv("ICEGRAPH_DESKTOP", "false").lower() == "true":
-    for saved_name, saved_value in read_saved_variables().variables.items():
+    saved_variables = {} if os.getenv("DESKTOP_SAFE_MODE", "false").lower() == "true" else read_saved_variables().variables
+    for saved_name, saved_value in saved_variables.items():
         os.environ.setdefault(saved_name, saved_value)
 else:
     load_dotenv()
@@ -82,6 +83,9 @@ class Env:
 
     # Whether IceGraph runs as the desktop app started by its launcher. Enables the setup page and reads the desktop config file instead of .env.
     ICEGRAPH_DESKTOP: bool = os.getenv("ICEGRAPH_DESKTOP", "false").lower() == "true"
+
+    # Whether the desktop launcher started the server without the saved settings, because the server stopped while starting with them.
+    DESKTOP_SAFE_MODE: bool = os.getenv("DESKTOP_SAFE_MODE", "false").lower() == "true"
 
     # Seconds the desktop app keeps running after its last open page closes, so a page reload doesn't stop it.
     DESKTOP_IDLE_SHUTDOWN_SECONDS: int = int(os.getenv("DESKTOP_IDLE_SHUTDOWN_SECONDS", "30"))

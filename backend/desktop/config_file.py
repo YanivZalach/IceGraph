@@ -15,6 +15,7 @@ LOCK_FILE_NAME = "launcher.lock"
 WINDOWS_OS_NAME = "nt"
 VARIABLE_NAME_PATTERN = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
 MAX_ENVIRONMENT_ENTRY_LENGTH = 32767
+CONFIG_LOCATION_VARIABLES = {"XDG_CONFIG_HOME", "APPDATA", "HOME", "USERPROFILE"}
 
 
 def config_directory() -> Path:
@@ -53,13 +54,20 @@ def read_saved_variables() -> SavedVariables:
         return SavedVariables(variables={}, error=f"The settings file {path} must be a JSON object of names to text values.")
 
     for name, value in document.items():
-        if not _is_environment_variable(name, value):
+        if not is_environment_variable(name, value):
             return SavedVariables(variables={}, error=f"The settings file {path} has an invalid variable: '{name}'.")
+
+        if is_config_location_variable(name):
+            return SavedVariables(variables={}, error=f"The settings file {path} sets {name}, which decides where the file is stored.")
 
     return SavedVariables(variables=document, error=None)
 
 
-def _is_environment_variable(name: str, value: str) -> bool:
+def is_config_location_variable(name: str) -> bool:
+    return (name.upper() if os.name == WINDOWS_OS_NAME else name) in CONFIG_LOCATION_VARIABLES
+
+
+def is_environment_variable(name: str, value: str) -> bool:
     if not VARIABLE_NAME_PATTERN.fullmatch(name) or "\0" in value:
         return False
 

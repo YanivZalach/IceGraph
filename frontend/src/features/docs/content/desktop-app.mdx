@@ -27,4 +27,4 @@ On the first launch, IceGraph opens **Backend settings**. Choose how it reads yo
 - **Windows:** `%APPDATA%\IceGraph\icegraph.json`
 - **macOS and Linux:** `~/.config/icegraph/icegraph.json`
 
-IceGraph writes its log next to it, in `icegraph.log`. Environment variables set before IceGraph starts take precedence over the saved settings.
+IceGraph writes its log next to it, in `icegraph.log`. Environment variables set before IceGraph starts take precedence over the saved settings. If IceGraph can't start with the saved settings, for example after a hand edit, it starts without them and opens **Backend settings** with the error, so you can fix them there.

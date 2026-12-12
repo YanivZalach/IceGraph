@@ -1,32 +1,46 @@
 import os
 import re
-from typing import Any
+from typing import Any, Optional
 from urllib.parse import urlsplit
 
 from flask import Blueprint, jsonify, request
 
 from backends.backend_provider import BACKEND_SETTING_NAMES, backend_settings_error, validate_backend_settings
-from desktop.config_file import VARIABLE_NAME_PATTERN, WINDOWS_OS_NAME, config_file, read_saved_variables, write_variables
+from desktop.config_file import (
+    VARIABLE_NAME_PATTERN,
+    WINDOWS_OS_NAME,
+    config_file,
+    is_config_location_variable,
+    is_environment_variable,
+    read_saved_variables,
+    write_variables,
+)
 from desktop.desktop_session import desktop_session
 from env import Env
 
 desktop_blueprint = Blueprint("desktop", __name__)
 
 PAGE_ID_PATTERN = re.compile(r"^[A-Za-z0-9-]{1,64}$")
-LAUNCHER_VARIABLES = {"ICEGRAPH_DESKTOP", "APPLICATION_HOST", "APPLICATION_PORT"}
-CONFIG_LOCATION_VARIABLES = {"XDG_CONFIG_HOME", "APPDATA", "HOME", "USERPROFILE"}
+LAUNCHER_VARIABLES = {"ICEGRAPH_DESKTOP", "APPLICATION_HOST", "APPLICATION_PORT", "PRODUCTION_MODE", "DESKTOP_SAFE_MODE"}
+SAFE_MODE_ERROR = "IceGraph couldn't start with the saved settings, so it started without them. Fix them below. The details are in icegraph.log."
+STARTUP_FAILED_ERROR = "IceGraph stopped while starting, so it started again. The details are in icegraph.log."
 LOCAL_HOST_NAMES = ["127.0.0.1", "localhost"]
 SAFE_METHODS = {"GET", "HEAD", "OPTIONS"}
-POSITIVE_SETTINGS = {
-    "MAX_NUMBER_OF_GRAPHS_TO_COMPUTE",
-    "AI_MAX_CONCURRENT_REQUESTS",
-    "WSGI_THREADS",
-    "DESKTOP_IDLE_SHUTDOWN_SECONDS",
-    "DESKTOP_STARTUP_GRACE_SECONDS",
-    "DESKTOP_PAGE_TIMEOUT_SECONDS",
+MINIMUM_BY_SETTING = {
+    "MAX_NUMBER_OF_GRAPHS_TO_COMPUTE": 1,
+    "AI_MAX_CONCURRENT_REQUESTS": 1,
+    "WSGI_THREADS": 1,
+    "MAX_GRACEFUL_SHUTDOWN_TIME_SECONDS": 1,
+    "DESKTOP_IDLE_SHUTDOWN_SECONDS": 1,
+    "DESKTOP_STARTUP_GRACE_SECONDS": 30,
+    "DESKTOP_PAGE_TIMEOUT_SECONDS": 60,
 }
-THREAD_COUNT_SETTINGS = {"MAX_NUMBER_OF_GRAPHS_TO_COMPUTE", "AI_MAX_CONCURRENT_REQUESTS", "WSGI_THREADS"}
-MAX_THREAD_COUNT = 256
+MAXIMUM_BY_SETTING = {
+    "MAX_NUMBER_OF_GRAPHS_TO_COMPUTE": 256,
+    "AI_MAX_CONCURRENT_REQUESTS": 256,
+    "WSGI_THREADS": 256,
+    "MAX_GRACEFUL_SHUTDOWN_TIME_SECONDS": 3600,
+}
 
 
 class SettingsError(Exception):
@@ -55,12 +69,16 @@ def get_settings():
     except RuntimeError as validation_error:
         backend_error = str(validation_error)
 
+    safe_mode_error = None
+    if Env.DESKTOP_SAFE_MODE:
+        safe_mode_error = SAFE_MODE_ERROR if saved.variables else STARTUP_FAILED_ERROR
+
     shown_backend_error = backend_error if saved.variables else None
 
     return jsonify(
         {
-            "configured": saved.error is None and backend_error is None,
-            "error": saved.error or shown_backend_error,
+            "configured": saved.error is None and safe_mode_error is None and backend_error is None,
+            "error": saved.error or safe_mode_error or shown_backend_error,
             "variables": [{"key": key, "value": value} for key, value in saved.variables.items()],
             "config_file": str(config_file()),
             "started_at": desktop_session.started_at,
@@ -135,7 +153,7 @@ def _check_variable(key: str, value: str, variables: dict[str, str]) -> None:
     if key in LAUNCHER_VARIABLES:
         raise SettingsError(f"{key} is set by the desktop app itself and can't be configured.")
 
-    if key in CONFIG_LOCATION_VARIABLES:
+    if is_config_location_variable(key):
         raise SettingsError(f"{key} decides where this settings file is stored, so it can't be set here.")
 
     if key in variables:
@@ -144,14 +162,32 @@ def _check_variable(key: str, value: str, variables: dict[str, str]) -> None:
     if "\n" in value or "\r" in value or "\0" in value:
         raise SettingsError(f"The value of {key} must be a single line of text.")
 
+    if not is_environment_variable(key, value):
+        raise SettingsError(f"The value of {key} is too long or has characters that can't be stored in an environment variable.")
+
     if Env.__annotations__.get(key) is int and not _is_integer(value):
         raise SettingsError(f"{key} must be a whole number, got '{value}'.")
 
-    if key in POSITIVE_SETTINGS and int(value) < 1:
-        raise SettingsError(f"{key} must be at least 1, got '{value}'.")
+    _check_number_range(key, value)
 
-    if key in THREAD_COUNT_SETTINGS and int(value) > MAX_THREAD_COUNT:
-        raise SettingsError(f"{key} must be at most {MAX_THREAD_COUNT}, got '{value}'.")
+
+def startup_settings_error() -> Optional[str]:
+    for name in sorted(MINIMUM_BY_SETTING.keys() | MAXIMUM_BY_SETTING.keys()):
+        try:
+            _check_number_range(name, str(getattr(Env, name)))
+
+        except SettingsError as error:
+            return str(error)
+
+    return None
+
+
+def _check_number_range(key: str, value: str) -> None:
+    if key in MINIMUM_BY_SETTING and int(value) < MINIMUM_BY_SETTING[key]:
+        raise SettingsError(f"{key} must be at least {MINIMUM_BY_SETTING[key]}, got '{value}'.")
+
+    if key in MAXIMUM_BY_SETTING and int(value) > MAXIMUM_BY_SETTING[key]:
+        raise SettingsError(f"{key} must be at most {MAXIMUM_BY_SETTING[key]}, got '{value}'.")
 
 
 def _is_integer(value: str) -> bool:
