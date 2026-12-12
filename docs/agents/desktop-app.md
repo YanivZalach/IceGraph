@@ -8,7 +8,8 @@ server distribution; nothing below applies to it.
 
 - `backend/icegraph_desktop.py` is the entry point, and the PyInstaller entry.
 - Without arguments, it runs the launcher, `backend/desktop/launcher.py`:
-  - picks a free port on `127.0.0.1`;
+  - uses port 47231 on `127.0.0.1`, or a free port when it's taken, so the browser keeps the page's
+    storage between launches;
   - starts the server as a child process (the same script with `--server`) with `ICEGRAPH_DESKTOP=true`,
     `APPLICATION_HOST=127.0.0.1`, `APPLICATION_PORT` and `PRODUCTION_MODE=true`;
   - opens the browser once the server answers;

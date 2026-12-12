@@ -14,6 +14,8 @@ from desktop.config_file import INSTANCE_FILE_NAME, LOCK_FILE_NAME, LOG_FILE_NAM
 
 SERVER_ARGUMENT = "--server"
 LOCAL_HOST = "127.0.0.1"
+PREFERRED_PORT = 47231
+ANY_FREE_PORT = 0
 RESTART_EXIT_CODE = 75
 STARTUP_FAILED_EXIT_CODE = 1
 STOP_TIMEOUT_SECONDS = 10
@@ -43,7 +45,7 @@ def run_launcher() -> int:
         return 0
 
     try:
-        port = _free_port()
+        port = _choose_port()
         with open(directory / LOG_FILE_NAME, "w", encoding="utf-8") as log:
             instance_file.write_text(json.dumps({"port": port}), encoding="utf-8")
             try:
@@ -176,9 +178,20 @@ def _answers(url: str) -> bool:
         return False
 
 
-def _free_port() -> int:
+def _choose_port() -> int:
+    try:
+        return _bind_port(PREFERRED_PORT)
+
+    except OSError:
+        return _bind_port(ANY_FREE_PORT)
+
+
+def _bind_port(port: int) -> int:
     with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as probe:
-        probe.bind((LOCAL_HOST, 0))
+        if os.name != WINDOWS_OS_NAME:
+            probe.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+
+        probe.bind((LOCAL_HOST, port))
 
         return probe.getsockname()[1]
 
