@@ -10,6 +10,7 @@ env:
   PYINSTALLER_VERSION: "6.16.0"
   PILLOW_VERSION: "11.3.0"
   APPIMAGETOOL_URL: https://github.com/AppImage/appimagetool/releases/download/1.9.0/appimagetool-x86_64.AppImage
+  APPIMAGETOOL_SHA256: 46fdd785094c7f6e545b61afcfb0f3d98d8eab243f644b4b17698c01d06083d1
 
 jobs:
   build:
@@ -67,6 +68,7 @@ jobs:
           APPIMAGE_EXTRACT_AND_RUN: "1"
         run: |
           curl -fsSL -o build/appimagetool "$APPIMAGETOOL_URL"
+          echo "$APPIMAGETOOL_SHA256  build/appimagetool" | sha256sum -c -
           chmod +x build/appimagetool
           packaging/linux/build-appimage.sh "build/IceGraph-${ICEGRAPH_VERSION#v}-linux-x86_64.AppImage" build/appimagetool
 
