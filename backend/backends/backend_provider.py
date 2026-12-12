@@ -1,9 +1,11 @@
 import functools
+from typing import Mapping, Optional
 
 from backends.backend import IcebergBackend
 from env import Env
 
 QUACK_URL_PREFIX = "quack:"
+BACKEND_SETTING_NAMES = ["SPARK_REMOTE", "DUCKDB_REMOTE", "PYICEBERG_CATALOG_NAME"]
 NO_BACKEND_ERROR = (
     "No backend is configured. Set SPARK_REMOTE for Spark Connect, DUCKDB_REMOTE for a DuckDB Quack server "
     "or PYICEBERG_CATALOG_NAME for a PyIceberg catalog."
@@ -12,17 +14,27 @@ TWO_BACKENDS_ERROR = "{settings} are set. Set only one of SPARK_REMOTE, DUCKDB_R
 INVALID_DUCKDB_REMOTE_ERROR = "DUCKDB_REMOTE must be a Quack URL such as quack:host:9494, got '{remote}'."
 
 
-def validate_backend_settings() -> None:
-    settings = {"SPARK_REMOTE": Env.SPARK_REMOTE, "DUCKDB_REMOTE": Env.DUCKDB_REMOTE, "PYICEBERG_CATALOG_NAME": Env.PYICEBERG_CATALOG_NAME}
-    configured = [name for name, value in settings.items() if value]
+def backend_settings_error(settings: Mapping[str, str]) -> Optional[str]:
+    configured = [name for name in BACKEND_SETTING_NAMES if settings.get(name, "").strip()]
     if not configured:
-        raise RuntimeError(NO_BACKEND_ERROR)
+        return NO_BACKEND_ERROR
 
     if len(configured) > 1:
-        raise RuntimeError(TWO_BACKENDS_ERROR.format(settings=" and ".join(configured)))
+        return TWO_BACKENDS_ERROR.format(settings=" and ".join(configured))
 
-    if Env.DUCKDB_REMOTE and not Env.DUCKDB_REMOTE.startswith(QUACK_URL_PREFIX):
-        raise RuntimeError(INVALID_DUCKDB_REMOTE_ERROR.format(remote=Env.DUCKDB_REMOTE))
+    duckdb_remote = settings.get("DUCKDB_REMOTE", "").strip()
+    if duckdb_remote and not duckdb_remote.startswith(QUACK_URL_PREFIX):
+        return INVALID_DUCKDB_REMOTE_ERROR.format(remote=duckdb_remote)
+
+    return None
+
+
+def validate_backend_settings() -> None:
+    error = backend_settings_error(
+        {"SPARK_REMOTE": Env.SPARK_REMOTE, "DUCKDB_REMOTE": Env.DUCKDB_REMOTE, "PYICEBERG_CATALOG_NAME": Env.PYICEBERG_CATALOG_NAME}
+    )
+    if error is not None:
+        raise RuntimeError(error)
 
 
 @functools.cache

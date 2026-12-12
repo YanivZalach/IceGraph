@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as DocsRouteImport } from './routes/docs'
 import { Route as PartitionRouteRouteImport } from './routes/partition/route'
+import { Route as SetupRouteImport } from './routes/setup'
 import { Route as SnapshotsSelectionRouteImport } from './routes/snapshots-selection'
 import { Route as TableRouteRouteImport } from './routes/table/route'
 import { Route as PartitionIndexRouteImport } from './routes/partition/index'
@@ -36,6 +37,11 @@ const DocsRoute = DocsRouteImport.update({
 const PartitionRouteRoute = PartitionRouteRouteImport.update({
   id: '/partition',
   path: '/partition',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const SetupRoute = SetupRouteImport.update({
+  id: '/setup',
+  path: '/setup',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SnapshotsSelectionRoute = SnapshotsSelectionRouteImport.update({
@@ -94,6 +100,7 @@ export interface FileRoutesByFullPath {
   '/partition': typeof PartitionRouteRouteWithChildren
   '/table': typeof TableRouteRouteWithChildren
   '/docs': typeof DocsRoute
+  '/setup': typeof SetupRoute
   '/snapshots-selection': typeof SnapshotsSelectionRoute
   '/partition/filetree': typeof PartitionFiletreeRoute
   '/partition/graph': typeof PartitionGraphRoute
@@ -107,6 +114,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/docs': typeof DocsRoute
+  '/setup': typeof SetupRoute
   '/snapshots-selection': typeof SnapshotsSelectionRoute
   '/partition/filetree': typeof PartitionFiletreeRoute
   '/partition/graph': typeof PartitionGraphRoute
@@ -123,6 +131,7 @@ export interface FileRoutesById {
   '/partition': typeof PartitionRouteRouteWithChildren
   '/table': typeof TableRouteRouteWithChildren
   '/docs': typeof DocsRoute
+  '/setup': typeof SetupRoute
   '/snapshots-selection': typeof SnapshotsSelectionRoute
   '/partition/filetree': typeof PartitionFiletreeRoute
   '/partition/graph': typeof PartitionGraphRoute
@@ -140,6 +149,7 @@ export interface FileRouteTypes {
     | '/partition'
     | '/table'
     | '/docs'
+    | '/setup'
     | '/snapshots-selection'
     | '/partition/filetree'
     | '/partition/graph'
@@ -153,6 +163,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/docs'
+    | '/setup'
     | '/snapshots-selection'
     | '/partition/filetree'
     | '/partition/graph'
@@ -168,6 +179,7 @@ export interface FileRouteTypes {
     | '/partition'
     | '/table'
     | '/docs'
+    | '/setup'
     | '/snapshots-selection'
     | '/partition/filetree'
     | '/partition/graph'
@@ -184,6 +196,7 @@ export interface RootRouteChildren {
   PartitionRouteRoute: typeof PartitionRouteRouteWithChildren
   TableRouteRoute: typeof TableRouteRouteWithChildren
   DocsRoute: typeof DocsRoute
+  SetupRoute: typeof SetupRoute
   SnapshotsSelectionRoute: typeof SnapshotsSelectionRoute
 }
 
@@ -208,6 +221,13 @@ declare module '@tanstack/react-router' {
       path: '/partition'
       fullPath: '/partition'
       preLoaderRoute: typeof PartitionRouteRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/setup': {
+      id: '/setup'
+      path: '/setup'
+      fullPath: '/setup'
+      preLoaderRoute: typeof SetupRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/snapshots-selection': {
@@ -324,6 +344,7 @@ const rootRouteChildren: RootRouteChildren = {
   PartitionRouteRoute: PartitionRouteRouteWithChildren,
   TableRouteRoute: TableRouteRouteWithChildren,
   DocsRoute: DocsRoute,
+  SetupRoute: SetupRoute,
   SnapshotsSelectionRoute: SnapshotsSelectionRoute,
 }
 export const routeTree = rootRouteImport

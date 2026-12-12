@@ -29,6 +29,7 @@ interface ApiRequestOptions {
   formBody?: URLSearchParams;
   headers?: Record<string, string>;
   jsonBody?: unknown;
+  keepalive?: boolean;
   method?: "GET" | "POST";
   signal?: AbortSignal;
 }
@@ -56,6 +57,9 @@ export const fetchFromApi = async <Output>(
     headers,
     ...(options.cache === undefined ? {} : { cache: options.cache }),
     ...(options.signal === undefined ? {} : { signal: options.signal }),
+    ...(options.keepalive === undefined
+      ? {}
+      : { keepalive: options.keepalive }),
   });
 
   const responseText = await response.text();

@@ -1,0 +1,97 @@
+name: Build desktop apps
+
+on:
+  workflow_call:
+
+permissions:
+  contents: read
+
+env:
+  PYINSTALLER_VERSION: "6.16.0"
+  PILLOW_VERSION: "11.3.0"
+  APPIMAGETOOL_URL: https://github.com/AppImage/appimagetool/releases/download/1.9.0/appimagetool-x86_64.AppImage
+  APPIMAGETOOL_SHA256: 46fdd785094c7f6e545b61afcfb0f3d98d8eab243f644b4b17698c01d06083d1
+
+jobs:
+  build:
+    name: Desktop app (${{ matrix.platform }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux
+            runner: ubuntu-22.04
+          - platform: windows
+            runner: windows-latest
+          - platform: macos
+            runner: macos-latest
+    defaults:
+      run:
+        shell: bash
+    env:
+      ICEGRAPH_VERSION: ${{ github.ref_name }}
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: "24"
+
+      - name: Enable Corepack
+        run: corepack enable
+
+      - name: Build frontend
+        working-directory: frontend
+        env:
+          VITE_OUT_DIR: dist
+          VITE_APP_VERSION: ${{ github.ref_name }}
+        run: |
+          pnpm install --frozen-lockfile
+          pnpm run build
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v7
+
+      - name: Bundle the app with PyInstaller
+        working-directory: backend
+        run: |
+          uv sync --frozen --no-dev
+          uv run --frozen --no-dev --with "pyinstaller==$PYINSTALLER_VERSION" --with "pillow==$PILLOW_VERSION" \
+            pyinstaller ../packaging/icegraph.spec --noconfirm --distpath ../build/dist --workpath ../build/work
+
+      - name: Package the AppImage
+        if: matrix.platform == 'linux'
+        env:
+          APPIMAGE_EXTRACT_AND_RUN: "1"
+        run: |
+          curl -fsSL -o build/appimagetool "$APPIMAGETOOL_URL"
+          echo "$APPIMAGETOOL_SHA256  build/appimagetool" | sha256sum -c -
+          chmod +x build/appimagetool
+          packaging/linux/build-appimage.sh "build/IceGraph-${ICEGRAPH_VERSION#v}-linux-x86_64.AppImage" build/appimagetool
+
+      - name: Package the Windows installer
+        if: matrix.platform == 'windows'
+        run: |
+          export ICEGRAPH_VERSION="${ICEGRAPH_VERSION#v}"
+          (cd backend && uv run --frozen --no-dev --with "pillow==$PILLOW_VERSION" python -c \
+            "from PIL import Image; Image.open('../images/icegraph.png').save('../build/icegraph.ico', sizes=[(256, 256), (64, 64), (32, 32), (16, 16)])")
+          ISCC="/c/Program Files (x86)/Inno Setup 6/ISCC.exe"
+          if [ ! -f "$ISCC" ]; then choco install innosetup --no-progress -y; fi
+          "$ISCC" packaging/windows/icegraph.iss
+
+      - name: Package the macOS disk image
+        if: matrix.platform == 'macos'
+        run: packaging/macos/build-dmg.sh "build/IceGraph-${ICEGRAPH_VERSION#v}-macos-arm64.dmg"
+
+      - name: Upload the installer
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.platform }}
+          path: |
+            build/*.AppImage
+            build/*-setup.exe
+            build/*.dmg
+          if-no-files-found: error

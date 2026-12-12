@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=IceGraph
+Comment=Explore Apache Iceberg table metadata
+Exec=IceGraph
+Icon=icegraph
+Categories=Development;Database;
+Terminal=false

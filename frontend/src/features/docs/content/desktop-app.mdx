@@ -1,0 +1,30 @@
+IceGraph also comes as a desktop app for Windows, macOS, and Linux. It runs IceGraph on your own computer, so it can read tables with the network access, credentials, and Hadoop setup that your machine already has.
+
+### Install
+
+Download the installer for your system from the [GitHub releases](https://github.com/YanivZalach/IceGraph/releases): the Windows `.exe`, the macOS `.dmg`, or the Linux `.AppImage`. The apps are not signed, so the first launch needs one extra step:
+
+- **Windows:** when SmartScreen warns about an unknown publisher, click **More info**, then **Run anyway**.
+- **macOS:** drag IceGraph to Applications. On the first launch, right-click it and choose **Open**, then confirm.
+- **Linux:** make the file executable with `chmod +x IceGraph-*.AppImage`, then run it.
+
+### Start and stop
+
+Opening IceGraph starts it and opens a browser tab. IceGraph stops by itself about 30 seconds after you close its last tab, so reloading a page is safe. Opening IceGraph again while it runs just opens another tab.
+
+### Backend settings
+
+On the first launch, IceGraph opens **Backend settings**. Choose how it reads your tables:
+
+- **Spark Connect:** the URL of a Spark Connect server, such as `sc://spark-host:15002`.
+- **DuckDB (Quack):** the Quack URL and token of a DuckDB server.
+- **PyIceberg:** reads the catalog and the table files directly from this computer. Set the catalog name, its type (REST, SQL, Glue, or Hive), its URI, and its warehouse.
+
+**Extra variables** take any other setting as a name and value: more catalog properties such as `PYICEBERG_CATALOG__DEFAULT__S3__ENDPOINT`, storage settings such as `HADOOP_CONF_DIR` or `JAVA_HOME` for HDFS, or IceGraph settings such as `MAX_DATA_FILES_TO_COLLECT`.
+
+**Save and restart** restarts IceGraph with the new settings and opens Home. To change them later, click **Backend settings** in the top bar. The settings are stored as plain text in your user configuration folder:
+
+- **Windows:** `%APPDATA%\IceGraph\icegraph.json`
+- **macOS and Linux:** `~/.config/icegraph/icegraph.json`
+
+IceGraph writes its log next to it, in `icegraph.log`. Environment variables set before IceGraph starts take precedence over the saved settings. If IceGraph can't start with the saved settings, for example after a hand edit, it starts without them and opens **Backend settings** with the error, so you can fix them there.

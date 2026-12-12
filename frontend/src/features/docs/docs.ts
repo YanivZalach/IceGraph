@@ -11,6 +11,9 @@ import ClientCliContent, {
 import CodingAgentContent, {
   searchText as codingAgentText,
 } from "./content/coding-agent.mdx";
+import DesktopAppContent, {
+  searchText as desktopAppText,
+} from "./content/desktop-app.mdx";
 import FileTreeViewContent, {
   searchText as fileTreeViewText,
 } from "./content/file-tree-view.mdx";
@@ -134,6 +137,13 @@ export const OVERVIEW_SECTION = createSection({
 
 export const DOC_SECTIONS: DocsSection[] = [
   OVERVIEW_SECTION,
+  createSection({
+    id: "desktop-app",
+    title: "Desktop App",
+    group: "Getting Started",
+    Content: DesktopAppContent,
+    text: desktopAppText,
+  }),
   createSection({
     id: "coding-agent",
     title: "Connect to Coding Agent",

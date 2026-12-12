@@ -2,7 +2,14 @@ import os
 
 from dotenv import load_dotenv
 
-load_dotenv()
+from desktop.config_file import read_saved_variables
+
+if os.getenv("ICEGRAPH_DESKTOP", "false").lower() == "true":
+    saved_variables = {} if os.getenv("DESKTOP_SAFE_MODE", "false").lower() == "true" else read_saved_variables().variables
+    for saved_name, saved_value in saved_variables.items():
+        os.environ.setdefault(saved_name, saved_value)
+else:
+    load_dotenv()
 
 
 class Env:
@@ -70,6 +77,24 @@ class Env:
 
     # Port the application listens on.
     APPLICATION_PORT: int = int(os.getenv("APPLICATION_PORT", "5050"))
+
+    # Host address the application listens on. The desktop app listens on 127.0.0.1 only.
+    APPLICATION_HOST: str = os.getenv("APPLICATION_HOST", "0.0.0.0")
+
+    # Whether IceGraph runs as the desktop app started by its launcher. Enables the setup page and reads the desktop config file instead of .env.
+    ICEGRAPH_DESKTOP: bool = os.getenv("ICEGRAPH_DESKTOP", "false").lower() == "true"
+
+    # Whether the desktop launcher started the server without the saved settings, because the server stopped while starting with them.
+    DESKTOP_SAFE_MODE: bool = os.getenv("DESKTOP_SAFE_MODE", "false").lower() == "true"
+
+    # Seconds the desktop app keeps running after its last open page closes, so a page reload doesn't stop it.
+    DESKTOP_IDLE_SHUTDOWN_SECONDS: int = int(os.getenv("DESKTOP_IDLE_SHUTDOWN_SECONDS", "30"))
+
+    # Seconds the desktop app waits for its first page to open before it stops.
+    DESKTOP_STARTUP_GRACE_SECONDS: int = int(os.getenv("DESKTOP_STARTUP_GRACE_SECONDS", "120"))
+
+    # Seconds without a heartbeat after which an open page counts as closed, for pages that close without saying so.
+    DESKTOP_PAGE_TIMEOUT_SECONDS: int = int(os.getenv("DESKTOP_PAGE_TIMEOUT_SECONDS", "600"))
 
     # Whether to serve the application with Waitress.
     PRODUCTION_MODE: bool = os.getenv("PRODUCTION_MODE", "false").lower() == "true"
