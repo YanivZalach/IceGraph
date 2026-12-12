@@ -116,7 +116,7 @@ The user chooses which parts of the table metadata loaded in the browser are sen
 
 ## Desktop App
 
-IceGraph also comes as a desktop app for Windows, macOS (Apple silicon) and Linux. It runs on your own computer, so the PyIceberg backend can use the network access, credentials and Hadoop setup that the machine already has, such as an HDFS client. Each [release](https://github.com/YanivZalach/IceGraph/releases) has the installers:
+IceGraph also comes as a desktop app for Windows, macOS (Apple silicon) and Linux. Each [release](https://github.com/YanivZalach/IceGraph/releases) has the installers:
 
 | System | File | First launch |
 | --- | --- | --- |
@@ -124,9 +124,7 @@ IceGraph also comes as a desktop app for Windows, macOS (Apple silicon) and Linu
 | macOS | `IceGraph-<version>-macos-arm64.dmg` | Drag IceGraph to Applications. The app is unsigned: right-click it, choose **Open**, then confirm. |
 | Linux | `IceGraph-<version>-linux-x86_64.AppImage` | `chmod +x IceGraph-*.AppImage`, then run it. |
 
-Opening the app starts IceGraph on `127.0.0.1` and opens a browser tab. It stops about 30 seconds after its last tab closes. On the first launch, the **Backend settings** page asks for the backend (Spark Connect, DuckDB or PyIceberg), its connection fields, and any extra environment variables, such as more `PYICEBERG_CATALOG__<NAME>__<PROPERTY>` properties, `HADOOP_CONF_DIR` or `JAVA_HOME`. Saving restarts IceGraph with them. The settings are stored as plain text in `%APPDATA%\IceGraph\icegraph.env` on Windows and `~/.config/icegraph/icegraph.env` on macOS and Linux, next to the app's log, `icegraph.log`. Environment variables set before the app starts take precedence.
-
-Backend settings exist only in the desktop app. The Docker image is configured with environment variables, and its UI can't change them.
+Opening the app starts IceGraph and opens a browser tab, and it stops about 30 seconds after the last tab closes. On the first launch, the **Backend settings** page asks for the backend, its connection fields and any extra environment variables. They are saved to `%APPDATA%\IceGraph\icegraph.json` on Windows and `~/.config/icegraph/icegraph.json` on macOS and Linux, next to `icegraph.log`. Docker deployments don't have this page and are set up with environment variables.
 
 To run the desktop app from source, build the frontend into `backend/static`, where the backend serves it from, then start the launcher:
 

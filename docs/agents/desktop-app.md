@@ -23,8 +23,9 @@ server distribution; nothing below applies to it.
 ## Server in desktop mode
 
 - `env.py` reads the config file instead of `.env`. Real environment variables take precedence.
-- `backend/desktop/desktop_routes.py` answers with a JSON 404 unless `ICEGRAPH_DESKTOP` is set, so a server
-  deployment has no settings endpoints. In desktop mode, `main.py` also adds `reject_foreign_requests`:
+- `main.py` registers `backend/desktop/desktop_routes.py` only when `ICEGRAPH_DESKTOP` is set. Otherwise it
+  registers `backend/desktop/desktop_unavailable_routes.py`, which answers every `/api/v1/desktop` path with
+  a JSON 404, so a server deployment never has the settings handlers. In desktop mode, `main.py` also adds `reject_foreign_requests`:
   requests must use the app's own `127.0.0.1` or `localhost` host, and changes must come from its own
   origin.
 - An invalid or missing backend setting doesn't stop the server; the settings endpoint reports it and
@@ -37,8 +38,10 @@ server distribution; nothing below applies to it.
 ## Config file
 
 `backend/desktop/config_file.py` owns the paths: `%APPDATA%\IceGraph` on Windows,
-`$XDG_CONFIG_HOME/icegraph` or `~/.config/icegraph` elsewhere. `icegraph.env` is plain text, written
-atomically, owner-only on POSIX, and read without `${...}` interpolation. Saving rejects invalid names,
+`$XDG_CONFIG_HOME/icegraph` or `~/.config/icegraph` elsewhere. `icegraph.json` is one JSON object of names
+to string values, written atomically and owner-only on POSIX. A file that isn't valid JSON or holds
+non-string values loads nothing, and the settings endpoint reports it so `/setup` shows the error.
+Variables already set when the server starts win over the file. Saving rejects invalid names,
 multi-line or NUL values, non-integer values for integer `Env` settings, values below 1 for the
 thread-pool and desktop timer settings (`POSITIVE_SETTINGS`), thread counts above 256, the launcher's own
 variables, the variables that locate the config file (`XDG_CONFIG_HOME`, `APPDATA`, `HOME`, `USERPROFILE`)

@@ -56,7 +56,7 @@ const DesktopSetupPage = () => {
               IceGraph with the new settings. They are stored as plain text in{" "}
               <code className="break-all text-xs">{settings.config_file}</code>.
             </p>
-            {settings.error !== null && settings.variables.length > 0 && (
+            {settings.error !== null && (
               <p className={`${UI_ERROR_TEXT_CLASS} mb-4`}>{settings.error}</p>
             )}
             <DesktopSettingsForm

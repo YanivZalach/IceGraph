@@ -2,10 +2,11 @@ import os
 
 from dotenv import load_dotenv
 
-from desktop.config_file import config_file
+from desktop.config_file import read_saved_variables
 
 if os.getenv("ICEGRAPH_DESKTOP", "false").lower() == "true":
-    load_dotenv(config_file(), interpolate=False)
+    for saved_name, saved_value in read_saved_variables().variables.items():
+        os.environ.setdefault(saved_name, saved_value)
 else:
     load_dotenv()
 

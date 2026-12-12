@@ -12,6 +12,7 @@ from backends.backend_provider import backend_analysis_errors, close_backend, ge
 from base_classes.utils import collect_graph_metadata_file, verify_iceberg_table
 from desktop.desktop_routes import desktop_blueprint, reject_foreign_requests
 from desktop.desktop_session import desktop_session
+from desktop.desktop_unavailable_routes import desktop_unavailable_blueprint
 from env import Env
 from graph.graph_routes import graph_blueprint, graph_jobs
 from icegraph_logger import logger
@@ -26,9 +27,11 @@ app.json.sort_keys = False
 app.register_blueprint(assistant_blueprint)
 app.register_blueprint(graph_blueprint)
 app.register_blueprint(partition_files_blueprint)
-app.register_blueprint(desktop_blueprint)
 if Env.ICEGRAPH_DESKTOP:
+    app.register_blueprint(desktop_blueprint)
     app.before_request(reject_foreign_requests)
+else:
+    app.register_blueprint(desktop_unavailable_blueprint)
 
 
 @app.route("/metrics", methods=["GET"])

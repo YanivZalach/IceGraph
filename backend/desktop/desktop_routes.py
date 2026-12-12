@@ -6,13 +6,12 @@ from urllib.parse import urlsplit
 from flask import Blueprint, jsonify, request
 
 from backends.backend_provider import BACKEND_SETTING_NAMES, backend_settings_error, validate_backend_settings
-from desktop.config_file import WINDOWS_OS_NAME, config_file, read_variables, write_variables
+from desktop.config_file import VARIABLE_NAME_PATTERN, WINDOWS_OS_NAME, config_file, read_saved_variables, write_variables
 from desktop.desktop_session import desktop_session
 from env import Env
 
 desktop_blueprint = Blueprint("desktop", __name__)
 
-VARIABLE_NAME_PATTERN = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 PAGE_ID_PATTERN = re.compile(r"^[A-Za-z0-9-]{1,64}$")
 LAUNCHER_VARIABLES = {"ICEGRAPH_DESKTOP", "APPLICATION_HOST", "APPLICATION_PORT"}
 CONFIG_LOCATION_VARIABLES = {"XDG_CONFIG_HOME", "APPDATA", "HOME", "USERPROFILE"}
@@ -34,14 +33,6 @@ class SettingsError(Exception):
     pass
 
 
-@desktop_blueprint.before_request
-def require_desktop_mode():
-    if not Env.ICEGRAPH_DESKTOP:
-        return jsonify({"error": "Backend settings exist only in the IceGraph desktop app."}), 404
-
-    return None
-
-
 def reject_foreign_requests():
     allowed_hosts = {f"{name}:{Env.APPLICATION_PORT}" for name in LOCAL_HOST_NAMES}
     if request.host not in allowed_hosts:
@@ -56,18 +47,21 @@ def reject_foreign_requests():
 
 @desktop_blueprint.route("/api/v1/desktop/settings", methods=["GET"])
 def get_settings():
+    saved = read_saved_variables()
     try:
         validate_backend_settings()
-        error = None
+        backend_error = None
 
     except RuntimeError as validation_error:
-        error = str(validation_error)
+        backend_error = str(validation_error)
+
+    shown_backend_error = backend_error if saved.variables else None
 
     return jsonify(
         {
-            "configured": error is None,
-            "error": error,
-            "variables": [{"key": key, "value": value} for key, value in read_variables().items()],
+            "configured": saved.error is None and backend_error is None,
+            "error": saved.error or shown_backend_error,
+            "variables": [{"key": key, "value": value} for key, value in saved.variables.items()],
             "config_file": str(config_file()),
             "started_at": desktop_session.started_at,
         }
@@ -135,7 +129,7 @@ def _environment_name(key: str) -> str:
 
 
 def _check_variable(key: str, value: str, variables: dict[str, str]) -> None:
-    if not VARIABLE_NAME_PATTERN.match(key):
+    if not VARIABLE_NAME_PATTERN.fullmatch(key):
         raise SettingsError(f"'{key}' is not a valid variable name. Use letters, digits and underscores, not starting with a digit.")
 
     if key in LAUNCHER_VARIABLES:
