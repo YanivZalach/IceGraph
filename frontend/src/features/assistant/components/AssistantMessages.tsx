@@ -1,9 +1,10 @@
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { AssistantConversation } from "../useAssistantConversation";
 import AssistantAnswer from "./AssistantAnswer";
 import AssistantThinkingStatus from "./AssistantThinkingStatus";
 
 interface AssistantMessagesProps {
+  isExpanded: boolean;
   conversation: AssistantConversation;
   suggestedQuestions: readonly string[];
   canAsk: boolean;
@@ -23,6 +24,7 @@ const Question = ({ content }: { content: string }) => (
 
 // Mounted only while there are messages, so Clear and Undo start again from the latest step.
 const MessageList = ({
+  isExpanded,
   conversation,
   canAsk,
   onAsk,
@@ -37,13 +39,13 @@ const MessageList = ({
   );
   const pendingAnswer = pendingExchange?.answer ?? "";
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const list = listRef.current;
     if (list !== null && isFollowingBottomRef.current) {
       list.scrollTop = list.scrollHeight;
       lastScrollTopRef.current = list.scrollTop;
     }
-  }, [messages, pendingExchange, errorMessage]);
+  }, [messages, pendingExchange, errorMessage, isExpanded]);
 
   useLayoutEffect(() => {
     const list = listRef.current;
@@ -129,6 +131,7 @@ const MessageList = ({
 };
 
 const AssistantMessages = ({
+  isExpanded,
   conversation,
   suggestedQuestions,
   canAsk,
@@ -173,7 +176,12 @@ const AssistantMessages = ({
   return (
     <>
       {announcer}
-      <MessageList conversation={conversation} canAsk={canAsk} onAsk={onAsk} />
+      <MessageList
+        isExpanded={isExpanded}
+        conversation={conversation}
+        canAsk={canAsk}
+        onAsk={onAsk}
+      />
     </>
   );
 };
