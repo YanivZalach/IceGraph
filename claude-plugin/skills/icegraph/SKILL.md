@@ -286,7 +286,7 @@ snapshot, manifests, and files). This reads the whole table at that snapshot, so
   `graph_mode`, and `graph_search` parameters as `/table/graph`.
 - `/partition/filetree` accepts `filetree_group_by=<comma-separated partition field names, each URI-encoded>` to group
   files by those fields in that order (omit it, or leave it empty, to group by no fields, leaving files
-  directly under Matched files and Undecided files), `filetree_grouping=flat|tree` (default `tree`), and
+  directly under Matched files and Undecided files), `filetree_grouping=flat|tree` (default `tree`; flat matched buckets are named by their values only, such as `region = us`, undecided buckets are prefixed `Undecided files / `, and with none the matched bucket is `Matched files`), and
   `filetree_search=<uri-encoded text>` to filter by file path or partition value.
   Each field name is URI-encoded before joining with commas, then the whole value is URI-encoded again, so a comma inside a field name appears as `%252C`.
 - Files whose partition spec doesn't partition by a filtered field are shown as undecided, not

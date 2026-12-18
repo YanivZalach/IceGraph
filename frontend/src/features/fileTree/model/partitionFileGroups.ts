@@ -41,6 +41,14 @@ const groupSegment = (
   };
 };
 
+const formatGroupName = (segments: PartitionPathSegment[]): string => {
+  const labelSegments =
+    segments[0]?.key === MATCHED_FILES_LABEL && segments.length > 1
+      ? segments.slice(1)
+      : segments;
+  return labelSegments.map((segment) => segment.label).join(" / ");
+};
+
 export const getPartitionMatchLabel = (file: DataFileNode): string =>
   file.details.partition_match === "undecided"
     ? UNDECIDED_FILES_LABEL
@@ -103,7 +111,7 @@ export const groupPartitionFiles = ({
       groupsByKey.set(key, {
         files: [file],
         id: `partition:${key}`,
-        name: segments.map((segment) => segment.label).join(" / "),
+        name: formatGroupName(segments),
         segments,
       });
     } else {
