@@ -1,6 +1,6 @@
 import { cn } from "../../../shared/lib/cn";
 
-interface PartitionGroupBySelectorProps {
+interface FileTreeGroupBySelectorProps {
   fieldNames: string[];
   groupByFields: string[];
   onChange: (groupByFields: string[]) => void;
@@ -9,11 +9,11 @@ interface PartitionGroupBySelectorProps {
 const CHIP_CLASS =
   "flex cursor-pointer items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-medium transition";
 
-const PartitionGroupBySelector = ({
+const FileTreeGroupBySelector = ({
   fieldNames,
   groupByFields,
   onChange,
-}: PartitionGroupBySelectorProps) => (
+}: FileTreeGroupBySelectorProps) => (
   <div
     role="group"
     aria-label="Group files by partition fields"
@@ -76,4 +76,4 @@ const PartitionGroupBySelector = ({
   </div>
 );
 
-export default PartitionGroupBySelector;
+export default FileTreeGroupBySelector;

@@ -1,12 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { cn } from "../../../shared/lib/cn";
-import type {
-  Branch,
-  FileTreeViewMode,
-  SnapshotFileScope,
-  SnapshotNode,
-} from "../types";
+import type { Branch, SnapshotFileScope, SnapshotNode } from "../types";
 import FileTreeSnapshotSelect from "./FileTreeSnapshotSelect";
 
 interface FileTreeViewSettingsProps {
@@ -15,11 +10,9 @@ interface FileTreeViewSettingsProps {
   onBranchChange: (branchName: string | null) => void;
   onScopeChange: (scope: SnapshotFileScope) => void;
   onSnapshotChange: (snapshotId: string) => void;
-  onViewModeChange: (viewMode: FileTreeViewMode) => void;
   scope: SnapshotFileScope;
   selectedBranchName: string | null;
   snapshots: SnapshotNode[];
-  viewMode: FileTreeViewMode;
 }
 
 const CONTROL_CLASS =
@@ -31,11 +24,9 @@ const FileTreeViewSettings = ({
   onBranchChange,
   onScopeChange,
   onSnapshotChange,
-  onViewModeChange,
   scope,
   selectedBranchName,
   snapshots,
-  viewMode,
 }: FileTreeViewSettingsProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -156,30 +147,6 @@ const FileTreeViewSettings = ({
                 >
                   Added in commit
                 </button>
-              </div>
-            </fieldset>
-            <fieldset>
-              <legend className="mb-1.5 text-xs font-bold uppercase tracking-wide text-slate-500">
-                Grouping
-              </legend>
-              <div className="grid grid-cols-2 overflow-hidden rounded-lg border border-edge">
-                {(["flat", "tree"] as const).map((mode) => (
-                  <button
-                    key={mode}
-                    type="button"
-                    onClick={() => {
-                      onViewModeChange(mode);
-                    }}
-                    className={cn(
-                      "cursor-pointer px-3 py-2 text-sm capitalize first:border-r first:border-edge",
-                      viewMode === mode
-                        ? "bg-accent text-white"
-                        : "bg-canvas text-slate-400 hover:text-ink",
-                    )}
-                  >
-                    {mode}
-                  </button>
-                ))}
               </div>
             </fieldset>
           </div>
