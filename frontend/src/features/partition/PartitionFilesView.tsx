@@ -1,23 +1,19 @@
 import type { MouseEvent } from "react";
-import DockedSplit from "../../components/DockedSplit";
-import PanelIssueNotice from "../../components/PanelIssueNotice";
 import { useViewInGraph } from "../../hooks/useViewInGraph";
-import FileTreeContent from "../fileTree/components/FileTreeContent";
-import FileTreeInspector from "../fileTree/components/FileTreeInspector";
+import FileTreeLayout from "../fileTree/components/FileTreeLayout";
 import {
   buildFileTreeGraphIndex,
   isDataFileNode,
 } from "../fileTree/model/graphIndex";
-import { getAllPartitionPathNodeIds } from "../fileTree/model/partitionModel";
+import {
+  createPartitionPageSearchMatcher,
+  getPartitionMatchLabel,
+  groupPartitionFiles,
+  listGroupableFields,
+} from "../fileTree/model/partitionFileGroups";
 import { getSnapshotFileResult } from "../fileTree/model/snapshotLineage";
 import type { FileTreeContext } from "../fileTree/schemas";
 import type { PartitionFilesSummary } from "./api/partitionFilesSchemas";
-import PartitionFilesToolbar from "./components/PartitionFilesToolbar";
-import PartitionGroupBySelector from "./components/PartitionGroupBySelector";
-import {
-  groupPartitionFiles,
-  listGroupableFields,
-} from "./partitionFileGroups";
 import { usePartitionFilesState } from "./usePartitionFilesState";
 
 interface PartitionFilesViewProps {
@@ -38,24 +34,26 @@ const PartitionFilesView = ({
     graphIndex,
     "snapshot",
   ).errors;
-  const groupableFields = listGroupableFields(
+  const groupableFieldNames = listGroupableFields(
     files,
     summary.filters.map(({ name }) => name),
   );
   const groupByFields = state.requestedGroupByFields.filter((fieldName) =>
-    groupableFields.includes(fieldName),
+    groupableFieldNames.includes(fieldName),
   );
-  const { partitions, partitionPathNodes } = groupPartitionFiles(
+  const { partitions, partitionPathNodes } = groupPartitionFiles({
     files,
+    getRootLabel: getPartitionMatchLabel,
     groupByFields,
-    state.fileSearch,
-  );
-  const visibleFiles = partitionPathNodes.flatMap((node) => node.allFiles);
+    matchesSearch: createPartitionPageSearchMatcher(state.fileSearch),
+  });
   const expandedItemIds =
-    state.expandedItemIds ?? new Set(partitionPathNodes.map((node) => node.id));
-  const updateExpanded = (nextIds: Set<string>) => {
-    state.setExpandedItemIds(nextIds);
-  };
+    state.expandedItemIds ??
+    new Set(
+      (state.viewMode === "flat" ? partitions : partitionPathNodes).map(
+        (node) => node.id,
+      ),
+    );
   const checkedFilePaths = [
     ...new Set(
       files
@@ -63,7 +61,6 @@ const PartitionFilesView = ({
         .map((file) => file.details.file_path ?? file.id),
     ),
   ];
-  const inspectedItem = state.inspectedItem;
   const handleViewInGraph = (
     event: MouseEvent<HTMLButtonElement>,
     fileId: string,
@@ -72,103 +69,53 @@ const PartitionFilesView = ({
   };
 
   return (
-    <div className="h-graph flex w-full min-h-0 flex-none flex-col overflow-hidden bg-canvas">
-      <PartitionFilesToolbar
-        checkedFilePaths={checkedFilePaths}
-        fileCount={visibleFiles.length}
-        onClearSelection={() => {
-          state.selectFiles([]);
-        }}
-        onCollapseAll={() => {
-          updateExpanded(new Set());
-        }}
-        onExpandAll={() => {
-          updateExpanded(
-            new Set(getAllPartitionPathNodeIds(partitionPathNodes)),
-          );
-        }}
-        onSearchChange={state.setFileSearch}
-        onSelectAll={() => {
-          state.selectFiles(visibleFiles);
-        }}
-        search={state.fileSearch}
-      />
-      <DockedSplit
-        className="min-h-0 flex-1"
-        panelDefaultSize="38%"
-        main={
-          <main className="flex h-full min-h-0 min-w-0 flex-col gap-3 overflow-hidden px-3 py-3 sm:px-8 sm:py-4">
-            {snapshotErrors.length > 0 && (
-              <PanelIssueNotice type="error">{snapshotErrors}</PanelIssueNotice>
-            )}
-            <div className="rounded-lg border border-edge bg-surface px-3 py-2 shadow-md">
-              <PartitionGroupBySelector
-                fieldNames={groupableFields}
-                groupByFields={groupByFields}
-                onChange={state.setGroupByFields}
-              />
-            </div>
-            <FileTreeContent
-              checkedFileIds={state.checkedFileIds}
-              expandedItemIds={expandedItemIds}
-              inspectedFileId={
-                inspectedItem?.kind === "file" ? inspectedItem.file.id : null
-              }
-              inspectedPartitionPathNodeId={
-                inspectedItem?.kind === "partition-path"
-                  ? inspectedItem.partitionPathNode.id
-                  : null
-              }
-              inspectedPartitionId={null}
-              onCollapseMany={(itemIds) => {
-                const nextIds = new Set(expandedItemIds);
-                for (const itemId of itemIds) nextIds.delete(itemId);
-                updateExpanded(nextIds);
-              }}
-              onExpandMany={(itemIds) => {
-                updateExpanded(new Set([...expandedItemIds, ...itemIds]));
-              }}
-              onInspectFile={(file) => {
-                state.setInspectedItem({ file, kind: "file" });
-              }}
-              onInspectPartitionPathNode={(partitionPathNode) => {
-                state.setInspectedItem({
-                  kind: "partition-path",
-                  partitionPathNode,
-                });
-              }}
-              onInspectPartition={(partition) => {
-                state.setInspectedItem({ kind: "partition", partition });
-              }}
-              onToggleExpanded={(itemId) => {
-                const nextIds = new Set(expandedItemIds);
-                if (nextIds.has(itemId)) nextIds.delete(itemId);
-                else nextIds.add(itemId);
-                updateExpanded(nextIds);
-              }}
-              onToggleChecked={state.toggleChecked}
-              onToggleFiles={state.toggleFiles}
-              onViewInGraph={handleViewInGraph}
-              partitions={partitions}
-              partitionPathNodes={partitionPathNodes}
-              search={state.fileSearch}
-              viewMode="tree"
-            />
-          </main>
-        }
-        sidePanel={
-          inspectedItem === null ? null : (
-            <FileTreeInspector
-              inspectedItem={inspectedItem}
-              onClose={() => {
-                state.setInspectedItem(null);
-              }}
-              onViewInGraph={handleViewInGraph}
-            />
-          )
-        }
-      />
-    </div>
+    <FileTreeLayout
+      checkedFileIds={state.checkedFileIds}
+      checkedFilePaths={checkedFilePaths}
+      errors={snapshotErrors}
+      expandedItemIds={expandedItemIds}
+      groupableFieldNames={groupableFieldNames}
+      groupByFields={groupByFields}
+      inspectedItem={state.inspectedItem}
+      onClearSelection={() => {
+        state.selectFiles([]);
+      }}
+      onCloseInspector={() => {
+        state.setInspectedItem(null);
+      }}
+      onCollapseAll={() => {
+        state.setExpandedItemIds(new Set());
+      }}
+      onCollapseMany={(itemIds) => {
+        const nextIds = new Set(expandedItemIds);
+        for (const itemId of itemIds) nextIds.delete(itemId);
+        state.setExpandedItemIds(nextIds);
+      }}
+      onExpandMany={(itemIds) => {
+        state.setExpandedItemIds(new Set([...expandedItemIds, ...itemIds]));
+      }}
+      onGroupByChange={state.setGroupByFields}
+      onInspectItem={state.setInspectedItem}
+      onSearchChange={state.setFileSearch}
+      onSelectFiles={state.selectFiles}
+      onToggleChecked={state.toggleChecked}
+      onToggleExpanded={(itemId) => {
+        const nextIds = new Set(expandedItemIds);
+        if (nextIds.has(itemId)) nextIds.delete(itemId);
+        else nextIds.add(itemId);
+        state.setExpandedItemIds(nextIds);
+      }}
+      onToggleFiles={state.toggleFiles}
+      onViewInGraph={handleViewInGraph}
+      onViewModeChange={state.setViewMode}
+      partitionPathNodes={partitionPathNodes}
+      partitions={partitions}
+      search={state.fileSearch}
+      searchLabel="Search files"
+      searchPlaceholder="Search paths or partition values..."
+      viewMode={state.viewMode}
+      warnings={[]}
+    />
   );
 };
 

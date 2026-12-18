@@ -1,24 +1,21 @@
 import { useState } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
-import type { DataFileNode, InspectedFileTreeItem } from "../fileTree/types";
-
-const GROUP_BY_SEPARATOR = ",";
-
-const decodeFieldName = (fieldName: string): string => {
-  try {
-    return decodeURIComponent(fieldName);
-  } catch {
-    return fieldName;
-  }
-};
+import type {
+  DataFileNode,
+  FileTreeViewMode,
+  InspectedFileTreeItem,
+} from "../fileTree/types";
+import {
+  formatGroupByFields,
+  parseGroupByFields,
+} from "../fileTree/model/groupByParameter";
 
 export const usePartitionFilesState = () => {
   const navigate = useNavigate({ from: "/partition/filetree" });
   const search = useSearch({ from: "/partition/filetree" });
   const requestedGroupByFields =
-    search.filetree_group_by === undefined || search.filetree_group_by === ""
-      ? []
-      : search.filetree_group_by.split(GROUP_BY_SEPARATOR).map(decodeFieldName);
+    parseGroupByFields(search.filetree_group_by) ?? [];
+  const viewMode = search.filetree_grouping ?? "tree";
   const fileSearch = search.filetree_search ?? "";
   const [expandedItemIds, setExpandedItemIds] = useState<Set<string> | null>(
     null,
@@ -26,6 +23,10 @@ export const usePartitionFilesState = () => {
   const [checkedFileIds, setCheckedFileIds] = useState(new Set<string>());
   const [inspectedItem, setInspectedItem] =
     useState<InspectedFileTreeItem | null>(null);
+
+  const clearInspectedGroup = () => {
+    setInspectedItem((current) => (current?.kind === "file" ? current : null));
+  };
 
   const toggleIds = (ids: Set<string>, itemIds: string[]): Set<string> => {
     const nextIds = new Set(ids);
@@ -51,12 +52,21 @@ export const usePartitionFilesState = () => {
           filetree_group_by:
             groupByFields.length === 0
               ? undefined
-              : groupByFields
-                  .map((fieldName) => encodeURIComponent(fieldName))
-                  .join(GROUP_BY_SEPARATOR),
+              : formatGroupByFields(groupByFields),
         }),
       });
       setExpandedItemIds(null);
+      clearInspectedGroup();
+    },
+    setViewMode: (nextViewMode: FileTreeViewMode) => {
+      void navigate({
+        search: (previous) => ({
+          ...previous,
+          filetree_grouping: nextViewMode === "tree" ? undefined : nextViewMode,
+        }),
+      });
+      setExpandedItemIds(null);
+      clearInspectedGroup();
     },
     setFileSearch: (nextSearch: string) => {
       void navigate({
@@ -84,5 +94,6 @@ export const usePartitionFilesState = () => {
     selectFiles: (files: DataFileNode[]) => {
       setCheckedFileIds(new Set(files.map(({ id }) => id)));
     },
+    viewMode,
   };
 };

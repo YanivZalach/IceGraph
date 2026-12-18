@@ -6,7 +6,9 @@ FileTree shows the data and delete files of one snapshot as a folder tree, group
 
 - Choose a branch and a snapshot within your range
 - Switch between every file in the snapshot and only the files that snapshot added
-- Expand folders to see files, and search by partition
+- **Group by** lets you click partition fields to choose which fields build the tree and in what nesting order. By default each file is grouped by its own partition spec, in spec order. **None** puts all files in one "All files" group
+- **Flat** shows one bucket per distinct combination of the grouped fields. **Tree** nests them as folders
+- Expand folders to see files, and search by partition values
 - **Copy paths** copies the selected files' storage paths
 
 ### Inspecting files and partitions

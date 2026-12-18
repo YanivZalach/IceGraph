@@ -1,7 +1,8 @@
 FileTree shows the partition's data and delete files as a folder tree, showing the files that match it at the chosen snapshot, plus any files whose partition can't be determined. It works like the table FileTree, with these differences:
 
 - There is no branch, snapshot, or added-files choice. The snapshot is the one you picked when opening Partition Files
-- **Group by** chooses how the tree is built: click any partition fields that are not part of your filter, in the order you want them nested. **None** shows one flat list
+- **Group by** chooses how the tree is built: click any partition fields that are not part of your filter, in the order you want them nested. **None** leaves files directly under Matched files and Undecided files
+- **Flat** shows one bucket per distinct combination of the grouped fields, keeping the Matched/Undecided split in its name, such as `Matched files / region=us`. **Tree** nests them as folders
 - Files are split into **Matched files** and **Undecided files**, the files that may or may not belong to the partition
 - Search matches file paths and partition values
 

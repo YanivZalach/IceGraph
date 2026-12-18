@@ -4,10 +4,12 @@ import type {
   DataFileNode,
   FileTreeViewMode,
   InspectedFileTreeItem,
-  PartitionGroup,
-  PartitionPathNode,
   SnapshotFileScope,
 } from "../types";
+import {
+  formatGroupByFields,
+  parseGroupByFields,
+} from "../model/groupByParameter";
 
 interface FileTreeState {
   checkedFileIds: Set<string>;
@@ -16,16 +18,16 @@ interface FileTreeState {
   collapseMany: (itemIds: string[]) => void;
   expandItems: (itemIds: string[]) => void;
   expandedItemIds: Set<string>;
-  inspectFile: (file: DataFileNode) => void;
   inspectedItem: InspectedFileTreeItem | null;
-  inspectPartitionPathNode: (node: PartitionPathNode) => void;
-  inspectPartition: (partition: PartitionGroup) => void;
+  inspectItem: (item: InspectedFileTreeItem) => void;
   requestedBranchName: string | null;
+  requestedGroupByFields: string[] | null;
   requestedSnapshotId: string | null;
   scope: SnapshotFileScope;
   search: string;
   selectFiles: (files: DataFileNode[]) => void;
   setBranch: (branchName: string | null) => void;
+  setGroupByFields: (groupByFields: string[] | null) => void;
   setScope: (scope: SnapshotFileScope) => void;
   setSearch: (search: string) => void;
   setSnapshot: (snapshotId: string) => void;
@@ -45,6 +47,9 @@ export const useFileTreeState = (): FileTreeState => {
       : searchParameters.filetree_branch === ""
         ? null
         : searchParameters.filetree_branch;
+  const requestedGroupByFields = parseGroupByFields(
+    searchParameters.filetree_group_by,
+  );
   const requestedSnapshotId = searchParameters.filetree_snapshot_id ?? null;
   const scope = searchParameters.filetree_scope ?? "snapshot";
   const search = searchParameters.filetree_search ?? "";
@@ -87,6 +92,9 @@ export const useFileTreeState = (): FileTreeState => {
     });
     clearTransientState();
   };
+  const clearInspectedGroup = () => {
+    setInspectedItem((current) => (current?.kind === "file" ? current : null));
+  };
   const setViewMode = (nextViewMode: FileTreeViewMode) => {
     void navigate({
       search: (previous) => ({
@@ -95,6 +103,20 @@ export const useFileTreeState = (): FileTreeState => {
       }),
     });
     setExpandedItemIds(new Set());
+    clearInspectedGroup();
+  };
+  const setGroupByFields = (groupByFields: string[] | null) => {
+    void navigate({
+      search: (previous) => ({
+        ...previous,
+        filetree_group_by:
+          groupByFields === null
+            ? undefined
+            : formatGroupByFields(groupByFields),
+      }),
+    });
+    setExpandedItemIds(new Set());
+    clearInspectedGroup();
   };
   const setSearch = (nextSearch: string) => {
     void navigate({
@@ -154,17 +176,10 @@ export const useFileTreeState = (): FileTreeState => {
     collapseMany,
     expandItems,
     expandedItemIds,
-    inspectFile: (file) => {
-      setInspectedItem({ file, kind: "file" });
-    },
     inspectedItem,
-    inspectPartitionPathNode: (partitionPathNode) => {
-      setInspectedItem({ kind: "partition-path", partitionPathNode });
-    },
-    inspectPartition: (partition) => {
-      setInspectedItem({ kind: "partition", partition });
-    },
+    inspectItem: setInspectedItem,
     requestedBranchName,
+    requestedGroupByFields,
     requestedSnapshotId,
     scope,
     search,
@@ -172,6 +187,7 @@ export const useFileTreeState = (): FileTreeState => {
       setCheckedFileIds(new Set(files.map(({ id }) => id)));
     },
     setBranch,
+    setGroupByFields,
     setScope,
     setSearch,
     setSnapshot,

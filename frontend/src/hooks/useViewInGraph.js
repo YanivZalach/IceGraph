@@ -19,6 +19,7 @@ export function useViewInGraph(graphPath = "/table/graph") {
       url.searchParams.delete(key);
     }
     url.searchParams.delete("filetree_group_by");
+    url.searchParams.delete("filetree_grouping");
     url.searchParams.delete("filetree_search");
     url.searchParams.set(SELECT_NODE_ID_PARAM, nodeId);
     url.searchParams.set(LINEAGE_NODE_ID_PARAM, nodeId);

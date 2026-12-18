@@ -70,6 +70,7 @@ export const TIMELINE_SEARCH_KEYS = Object.keys(timelineSearchShape);
 
 export const fileTreeSearchSchema = tableSearchSchema.extend({
   filetree_branch: z.string().optional(),
+  filetree_group_by: z.string().optional(),
   filetree_grouping: z.enum(["flat", "tree"]).optional(),
   filetree_scope: z.enum(["commit", "snapshot"]).optional(),
   filetree_search: z.string().optional(),
@@ -98,5 +99,6 @@ export const partitionGraphSearchSchema = partitionSearchSchema.extend({
 
 export const partitionFilesSearchSchema = partitionSearchSchema.extend({
   filetree_group_by: z.string().optional(),
+  filetree_grouping: z.enum(["flat", "tree"]).optional(),
   filetree_search: z.string().optional(),
 });
