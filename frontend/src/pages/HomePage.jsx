@@ -5,6 +5,7 @@ import { rememberRecentTable } from "../features/catalog/recentTables";
 import { IS_MOCK, MOCK_TABLE } from "../appConstants";
 import { NAV_HEIGHT_REM } from "../layoutConstants";
 import { UI_BODY_MUTED_CLASS, UI_FOOTER_TEXT_CLASS } from "../uiTypography";
+import GitHubStarPrompt from "../shared/components/GitHubStarPrompt";
 
 export default function HomePage() {
   const navigate = useNavigate();
@@ -51,7 +52,7 @@ export default function HomePage() {
       </main>
 
       <footer className={`${UI_FOOTER_TEXT_CLASS} shrink-0`}>
-        IceGraph, open source Apache Iceberg Metadata Visualizer
+        <GitHubStarPrompt />
       </footer>
     </div>
   );

@@ -5,6 +5,7 @@ import { UI_DOCS_BODY_CLASS, UI_DOCS_NAV_TITLE_CLASS } from "../uiTypography";
 import DocsNav from "../features/docs/components/DocsNav";
 import DocsSearchOverlay from "../features/docs/components/DocsSearchOverlay";
 import MdxContent from "../features/docs/components/MdxContent";
+import GitHubStarPrompt from "../shared/components/GitHubStarPrompt";
 import { highlightSearchResult } from "../features/docs/docsHighlight";
 import {
   buildSearchResults,
@@ -170,6 +171,9 @@ const DocsPage = () => {
                 />
               </div>
             )}
+          </div>
+          <div className="mt-12 border-t border-edge pt-6">
+            <GitHubStarPrompt />
           </div>
         </div>
       </div>
