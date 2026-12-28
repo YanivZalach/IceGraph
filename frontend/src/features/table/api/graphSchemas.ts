@@ -5,7 +5,7 @@ import {
   tableMetadataSchema,
 } from "./metadataSchemas";
 
-export const partitionSchema = z.array(
+const partitionSchema = z.array(
   z.object({
     name: z.string(),
     value: z.unknown(),
