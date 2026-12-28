@@ -51,14 +51,14 @@ export default function TableLayout() {
   }, [errors, warnings, setIssuesOpen]);
 
   const tableName = search.table || "";
-  const loading = tableName !== "" && graphQuery.isPending;
+  const loading = tableName !== "" && (graphQuery?.isPending ?? true);
   const error =
     tableName === ""
       ? "No table name provided."
-      : graphQuery.isError
+      : graphQuery?.isError
         ? graphQuery.error?.message || "Failed to load graph"
         : null;
-  const graphData = graphQuery.data ? buildGraphData(graphQuery.data) : null;
+  const graphData = graphQuery?.data ? buildGraphData(graphQuery.data) : null;
 
   if (loading) {
     return (
@@ -82,14 +82,14 @@ export default function TableLayout() {
     );
   }
 
-  const unreachableMetadataFile = getUnreachableMetadataFile(graphQuery.error);
+  const unreachableMetadataFile = getUnreachableMetadataFile(graphQuery?.error);
   if (unreachableMetadataFile !== null) {
     return (
       <UnreachableMetadataFilePage metadataFile={unreachableMetadataFile} />
     );
   }
 
-  if (isNotIcebergTableError(graphQuery.error)) {
+  if (isNotIcebergTableError(graphQuery?.error)) {
     return (
       <NotIcebergTablePage
         tableName={tableName}

@@ -11,7 +11,7 @@ const Assistant = () => {
   const { graphQuery } = useTableSpecs();
   const statusQuery = useQuery(assistantStatusQueryOptions());
 
-  if (statusQuery.data?.enabled !== true || graphQuery.data === undefined) {
+  if (statusQuery.data?.enabled !== true || graphQuery?.data === undefined) {
     return null;
   }
 
