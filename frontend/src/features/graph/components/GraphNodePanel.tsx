@@ -16,11 +16,27 @@ import {
 } from "../../../layoutConstants";
 import HelpTerm from "../../../shared/components/HelpTerm";
 import { localizeTimestampFields } from "../../../shared/lib/localizeTimestamps";
+import { withLeadingKeys } from "../../../shared/lib/withLeadingKeys";
 import type { ManifestPartitionView } from "../hooks/useGraphSelection";
 import { useScrollKeys } from "../hooks/useGraphKeyboard";
 import { useSmoothScroll } from "../hooks/useSmoothScroll";
 import type { GraphNode } from "../model/graphModel";
 import GraphNodeDetails from "./GraphNodeDetails";
+
+const LEADING_DETAIL_KEYS = [
+  "type",
+  "file_path",
+  "errors",
+  "warnings",
+  "virtual_read",
+  "file_size_in_bytes",
+  "partition",
+  "partitions",
+  "partitions_count",
+  "partition_distribution",
+  "sampled_partitions",
+  "readable_metrics",
+];
 
 interface GraphNodePanelProps {
   node: GraphNode;
@@ -63,7 +79,10 @@ const GraphNodePanel = ({
     scrollToTop();
   }, [node.id, scrollToTop]);
 
-  const details = localizeTimestampFields(node.details);
+  const details = withLeadingKeys(
+    localizeTimestampFields(node.details),
+    LEADING_DETAIL_KEYS,
+  );
 
   return (
     <ResizableSidePanel
@@ -101,10 +120,8 @@ const GraphNodePanel = ({
         </span>
       )}
       <CurrentMetadataNotice node={node} />
-      <PanelIssueNotice type="error">{node.details.errors}</PanelIssueNotice>
-      <PanelIssueNotice type="warning">
-        {node.details.warnings}
-      </PanelIssueNotice>
+      <PanelIssueNotice type="error">{node.errors}</PanelIssueNotice>
+      <PanelIssueNotice type="warning">{node.warnings}</PanelIssueNotice>
       <GraphNodeDetails
         nodeId={node.id}
         details={details}

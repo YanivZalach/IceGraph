@@ -2,6 +2,7 @@ import type { KeyboardEvent, MouseEvent } from "react";
 import { fileTypeLabel } from "../../../graphConstants.js";
 import { cn } from "../../../shared/lib/cn";
 import { localizeTimestamp } from "../../../shared/lib/localizeTimestamps";
+import { getAddedTimestamp } from "../model/partitionModel";
 import type { DataFileNode } from "../types";
 
 interface FileTreeFileRowProps {
@@ -24,9 +25,7 @@ const FileTreeFileRow = ({
   onViewInGraph,
 }: FileTreeFileRowProps) => {
   const isChecked = checkedFileIds.has(file.id);
-  const timestamp = localizeTimestamp(
-    file.details.earliest_appearing_snapshot_timestamp,
-  );
+  const timestamp = localizeTimestamp(getAddedTimestamp(file));
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (
       event.target !== event.currentTarget ||
@@ -86,14 +85,14 @@ const FileTreeFileRow = ({
           <span className="shrink-0 text-caption font-semibold uppercase tracking-wide">
             {fileTypeLabel(file.type)}
           </span>
-          {timestamp != null && (
+          {timestamp !== null && (
             <span className="min-w-0 truncate whitespace-nowrap font-mono sm:hidden">
               {timestamp}
             </span>
           )}
         </div>
       </div>
-      {timestamp != null && (
+      {timestamp !== null && (
         <span className="hidden shrink-0 whitespace-nowrap font-mono text-xs text-slate-500 sm:block">
           {timestamp}
         </span>

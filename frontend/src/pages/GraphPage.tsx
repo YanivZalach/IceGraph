@@ -1,32 +1,26 @@
 import { useSearch } from "@tanstack/react-router";
-import PanelIssueNotice from "../components/PanelIssueNotice";
 import GraphView from "../features/graph/GraphView";
-import { graphViewDataSchema } from "../features/graph/graphViewSchemas";
 import { buildFileGraph } from "../features/graph/model/graphModel";
+import InvalidGraphDataNotice from "../features/table/components/InvalidGraphDataNotice";
 import { useTableGraphData } from "../features/table/tableGraphData";
-import { buildGraphData } from "../utils/tableGraphData";
+import { readTableGraphNodes } from "../features/table/tableGraphNodes";
 
 const GraphPage = () => {
   const tableName = useSearch({ from: "/table/graph" }).table ?? "";
   const graphData = useTableGraphData();
-  const rawGraphData: unknown = buildGraphData(graphData);
-  const graphDataResult = graphViewDataSchema.safeParse(rawGraphData);
-  if (!graphDataResult.success) {
-    const validationErrors = graphDataResult.error.issues.map(
-      ({ message, path }) => `${path.join(".") || "data"}: ${message}`,
-    );
+  const tableGraph = readTableGraphNodes(graphData.nodes);
+  if (!tableGraph.success) {
     return (
-      <div className="h-graph bg-canvas p-6">
-        <PanelIssueNotice type="error">
-          {["Graph data is invalid.", ...validationErrors]}
-        </PanelIssueNotice>
-      </div>
+      <InvalidGraphDataNotice
+        title="Graph data is invalid."
+        issues={tableGraph.issues}
+      />
     );
   }
 
   return (
     <GraphView
-      fileGraph={buildFileGraph(graphDataResult.data)}
+      fileGraph={buildFileGraph(tableGraph.nodes, graphData.metadata)}
       tableName={tableName}
     />
   );

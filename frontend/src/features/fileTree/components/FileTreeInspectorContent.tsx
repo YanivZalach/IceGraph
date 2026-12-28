@@ -11,6 +11,7 @@ import {
 } from "../../../shared/lib/formatBytes";
 import { isEmptyValue } from "../../../shared/lib/isEmptyValue";
 import { localizeTimestampFields } from "../../../shared/lib/localizeTimestamps";
+import { withLeadingKeys } from "../../../shared/lib/withLeadingKeys";
 import { parseSignedInteger } from "../../../shared/components/statisticsTableBase";
 import { calculateFileStatistics } from "../model/partitionModel";
 import PartitionValues from "../../table/components/PartitionValues";
@@ -37,6 +38,12 @@ const FILE_SUMMARY_KEYS = new Set([
   "virtual_read",
   "warnings",
 ]);
+
+const LEADING_DETAIL_KEYS = [
+  "earliest_appearing_snapshot_id",
+  "earliest_appearing_snapshot_timestamp",
+  "content_size_in_bytes",
+];
 
 const humanizeKey = (key: string): string =>
   key
@@ -73,9 +80,9 @@ const FileTreeInspectorContent = ({
               ? fileRecordCount.toLocaleString()
               : "Unavailable",
           ],
-          file.details.format === undefined
-            ? null
-            : ["Format", file.details.format],
+          typeof file.details.format === "string"
+            ? ["Format", file.details.format]
+            : null,
           ["File type", fileTypeLabel(file.type)],
         ].filter((row): row is [string, string] => row !== null);
   const fileSizeRows =
@@ -96,19 +103,22 @@ const FileTreeInspectorContent = ({
                 ? file.details.content_size_in_bytes
                 : undefined,
           },
-        ].filter(({ byteCount }) => byteCount !== undefined);
+        ].filter(({ byteCount }) => byteCount != null);
   const fileDetailRows =
     file === null
       ? []
-      : Object.entries(localizeTimestampFields(file.details)).filter(
+      : Object.entries(
+          withLeadingKeys(
+            localizeTimestampFields(file.details),
+            LEADING_DETAIL_KEYS,
+          ),
+        ).filter(
           ([key, value]) => !FILE_SUMMARY_KEYS.has(key) && !isEmptyValue(value),
         );
 
   return (
     <>
-      <PanelIssueNotice type="warning">
-        {file?.details.warnings}
-      </PanelIssueNotice>
+      <PanelIssueNotice type="warning">{file?.warnings}</PanelIssueNotice>
       {file !== null ? (
         <section>
           <PanelSectionTitle className="mb-3">File summary</PanelSectionTitle>
@@ -153,7 +163,7 @@ const FileTreeInspectorContent = ({
             <div className="flex flex-col gap-3">
               <PanelDetailRow
                 label="File path"
-                value={file.details.file_path ?? file.id}
+                value={file.details.file_path}
               />
               {file.details.partition !== undefined && (
                 <PartitionValues kind="file" value={file.details.partition} />

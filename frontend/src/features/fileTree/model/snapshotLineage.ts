@@ -35,7 +35,6 @@ const traverseSnapshotGraph = (
 
   const errors: string[] = [];
   const filesById = new Map<string, DataFileNode>();
-  const missingConnectionKeys = new Set<string>();
   const warnings: string[] = [];
   const visitedNodeIds = new Set<string>();
   const queuedNodeIds = [snapshot.id];
@@ -51,29 +50,29 @@ const traverseSnapshotGraph = (
     const currentNode = graphIndex.nodesById[currentNodeId];
     if (currentNode === undefined) continue;
 
-    for (const error of currentNode.details.errors ?? []) {
+    for (const error of currentNode.errors) {
       errors.push(
-        `${fileTypeLabel(currentNode.type)} (${currentNode.label ?? currentNode.id}): ${error}`,
+        `${fileTypeLabel(currentNode.type)} (${currentNode.label}): ${error}`,
       );
     }
 
-    for (const connection of graphIndex.adjacencyByNodeId[currentNodeId] ??
-      []) {
-      const child = graphIndex.nodesById[connection.to];
+    if (currentNode.childIds.length === 0) continue;
+
+    const deletedIds = new Set(
+      currentNode.type === "manifest" ? currentNode.deletedChildIds : [],
+    );
+    for (const childId of new Set(currentNode.childIds)) {
+      const child = graphIndex.nodesById[childId];
       if (child === undefined) {
-        const connectionKey = `${currentNodeId}\u0000${connection.to}`;
-        if (!missingConnectionKeys.has(connectionKey)) {
-          missingConnectionKeys.add(connectionKey);
-          warnings.push(
-            `Graph node ${currentNodeId} references missing node ${connection.to}. Some files may be absent.`,
-          );
-        }
+        warnings.push(
+          `Graph node ${currentNodeId} references missing node ${childId}. Some files may be absent.`,
+        );
         continue;
       }
       if (
         shouldCollectFiles &&
         isDataFileNode(child) &&
-        !connection.isDeleted
+        !deletedIds.has(childId)
       ) {
         filesById.set(child.id, child);
       }
@@ -85,7 +84,7 @@ const traverseSnapshotGraph = (
 };
 
 const getSnapshotIdentifier = (snapshot: SnapshotNode): string =>
-  snapshot.details.snapshot_id ?? snapshot.id;
+  snapshot.snapshotId ?? snapshot.id;
 
 const inspectSnapshotLineage = (
   snapshot: SnapshotNode,
@@ -97,10 +96,10 @@ const inspectSnapshotLineage = (
   let nearestReadableParentId: string | undefined;
   const skippedSnapshotIds: string[] = [];
   const visitedSnapshotIds = new Set<string>();
-  let parentSnapshotId = snapshot.details.parent_id;
+  let parentSnapshotId = snapshot.parentSnapshotId;
 
   while (
-    parentSnapshotId != null &&
+    parentSnapshotId !== null &&
     !visitedSnapshotIds.has(parentSnapshotId) &&
     (graphIndex.hasUnreadableHistory ||
       (scope === "commit" && nearestReadableParent === undefined))
@@ -137,7 +136,7 @@ const inspectSnapshotLineage = (
       nearestReadableParentId = getSnapshotIdentifier(parentSnapshot);
     }
 
-    parentSnapshotId = parentSnapshot.details.parent_id;
+    parentSnapshotId = parentSnapshot.parentSnapshotId;
   }
 
   return {
@@ -212,11 +211,11 @@ export const getSnapshotFileResult = (
     };
   }
 
-  const snapshotId = snapshot.details.snapshot_id;
+  const snapshotId = snapshot.snapshotId;
   return {
     ...snapshotTraversal,
     files: snapshotTraversal.files.filter(
-      (file) => file.details.earliest_appearing_snapshot_id === snapshotId,
+      (file) => file.addedSnapshotId === snapshotId,
     ),
     warnings: [...snapshotTraversal.warnings, ...lineageWarnings],
   };

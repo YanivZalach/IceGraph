@@ -1,31 +1,25 @@
-import PanelIssueNotice from "../components/PanelIssueNotice";
-import { fileTreeContextSchema } from "../features/fileTree/schemas";
+import { buildFileTreeGraphIndex } from "../features/fileTree/model/graphIndex";
 import PartitionFilesView from "../features/partition/PartitionFilesView";
 import { usePartitionData } from "../features/partition/partitionData";
-import { buildGraphData } from "../utils/tableGraphData";
+import InvalidGraphDataNotice from "../features/table/components/InvalidGraphDataNotice";
+import { readTableGraphNodes } from "../features/table/tableGraphNodes";
 
 const PartitionFilesPage = () => {
-  const { partitionFiles, metadata } = usePartitionData();
-  const { summary } = partitionFiles;
-  const rawGraphData: unknown = buildGraphData({ ...partitionFiles, metadata });
-  const fileTreeContextResult = fileTreeContextSchema.safeParse(rawGraphData);
-  if (!fileTreeContextResult.success) {
-    const validationErrors = fileTreeContextResult.error.issues.map(
-      ({ message, path }) => `${path.join(".") || "data"}: ${message}`,
-    );
+  const { partitionFiles } = usePartitionData();
+  const tableGraph = readTableGraphNodes(partitionFiles.nodes);
+  if (!tableGraph.success) {
     return (
-      <div className="h-graph w-full bg-canvas p-6">
-        <PanelIssueNotice type="error">
-          {["Partition files data is invalid.", ...validationErrors]}
-        </PanelIssueNotice>
-      </div>
+      <InvalidGraphDataNotice
+        title="Partition files data is invalid."
+        issues={tableGraph.issues}
+      />
     );
   }
 
   return (
     <PartitionFilesView
-      fileTreeContext={fileTreeContextResult.data}
-      summary={summary}
+      graphIndex={buildFileTreeGraphIndex(tableGraph.nodes)}
+      summary={partitionFiles.summary}
     />
   );
 };

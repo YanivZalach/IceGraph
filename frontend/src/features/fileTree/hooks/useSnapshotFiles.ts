@@ -1,11 +1,10 @@
-import { buildFileTreeGraphIndex } from "../model/graphIndex";
 import { getSnapshotFileResult } from "../model/snapshotLineage";
 import {
   getBranches,
   getDisplayedSnapshots,
   selectCurrentSnapshot,
 } from "../model/snapshotSelection";
-import type { FileTreeContext } from "../schemas";
+import type { TableMetadata } from "../../table/api/metadataSchemas";
 import type {
   Branch,
   DataFileNode,
@@ -15,7 +14,8 @@ import type {
 } from "../types";
 
 interface UseSnapshotFilesOptions {
-  graphData: FileTreeContext;
+  graphIndex: FileTreeGraphIndex;
+  metadata: TableMetadata;
   requestedBranchName: string | null;
   requestedSnapshotId: string | null;
   scope: SnapshotFileScope;
@@ -27,21 +27,20 @@ interface SnapshotFiles {
   displayedSnapshots: SnapshotNode[];
   errors: string[];
   files: DataFileNode[];
-  graphIndex: FileTreeGraphIndex;
   selectedBranchName: string | null;
   warnings: string[];
 }
 
 export const useSnapshotFiles = ({
-  graphData,
+  graphIndex,
+  metadata,
   requestedBranchName,
   requestedSnapshotId,
   scope,
 }: UseSnapshotFilesOptions): SnapshotFiles => {
   // The compiler skips a hook that calls no hooks unless it opts in.
   "use memo";
-  const graphIndex = buildFileTreeGraphIndex(graphData);
-  const branches = getBranches(graphData);
+  const branches = getBranches(graphIndex.nodes, metadata);
   const selectedBranchName = branches.some(
     (branch) => branch.name === requestedBranchName,
   )
@@ -75,7 +74,6 @@ export const useSnapshotFiles = ({
     displayedSnapshots,
     errors: snapshotFileResult.errors,
     files: snapshotFileResult.files,
-    graphIndex,
     selectedBranchName,
     warnings,
   };

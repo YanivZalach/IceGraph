@@ -1,15 +1,15 @@
-import type { GraphNode } from "./schemas";
+import type { TableGraphNode } from "../table/tableGraphNodes";
 
 export type DataFileType =
   "data" | "position_delete" | "deletion_vector" | "equality_delete";
 export type FileTreeViewMode = "flat" | "tree";
 export type SnapshotFileScope = "commit" | "snapshot";
 
-export interface DataFileNode extends GraphNode {
+export interface DataFileNode extends TableGraphNode {
   type: DataFileType;
 }
 
-export interface SnapshotNode extends GraphNode {
+export interface SnapshotNode extends TableGraphNode {
   type: "snapshot";
 }
 
@@ -56,15 +56,10 @@ export interface Branch {
   name: string;
 }
 
-export interface GraphConnection {
-  isDeleted: boolean;
-  to: string;
-}
-
 export interface FileTreeGraphIndex {
-  adjacencyByNodeId: Record<string, GraphConnection[]>;
   hasUnreadableHistory: boolean;
-  nodesById: Record<string, GraphNode>;
+  nodes: TableGraphNode[];
+  nodesById: Record<string, TableGraphNode>;
   snapshots: SnapshotNode[];
   snapshotsBySnapshotId: Record<string, SnapshotNode>;
 }

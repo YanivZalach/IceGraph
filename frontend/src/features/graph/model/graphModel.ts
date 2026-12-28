@@ -1,25 +1,26 @@
 import {
   CATALOG_NODE_ID,
   CURRENT_METADATA_NODE_ID,
-  DELETED_DATA_FILE_CONNECTION_COLOR,
-  DELETION_VECTOR_CONNECTION_LABEL,
+  ERROR_NODE_RGB,
   FileType,
   GRAPH_SETTINGS,
   NODE_STYLE_MAP,
   fileTypeLabel,
 } from "../../../graphConstants";
+import { parseUtcDate } from "../../../utils/dateUtils";
+import type { GraphNode as TableFileNode } from "../../table/api/graphSchemas";
 import type { TableMetadata } from "../../table/api/metadataSchemas";
-import type {
-  GraphFileEdge,
-  GraphFileNode,
-  GraphNodeDetails,
-  GraphViewData,
-} from "../graphViewSchemas";
+import {
+  isMetadataNode,
+  type TableGraphNode,
+} from "../../table/tableGraphNodes";
+import { buildFileLinks, linkBetween } from "./fileLinks";
 import { buildLineageAdjacency, type LineageAdjacency } from "./lineage";
 
 export type GraphNodeKind = "file" | "catalog" | "current_metadata";
 export type GraphLinkBend = "none" | "right";
 export type CurrentMetadataStatus = "loading" | "unavailable" | "resolved";
+export type GraphNodeDetails = Partial<TableFileNode>;
 
 interface GraphNodeContent {
   id: string;
@@ -27,6 +28,8 @@ interface GraphNodeContent {
   type: string;
   label: string;
   details: GraphNodeDetails;
+  errors: string[];
+  warnings: string[];
   color: string;
   level: number;
   currentMetadataStatus?: CurrentMetadataStatus;
@@ -68,9 +71,7 @@ export interface GraphModel {
   lineage: LineageAdjacency;
 }
 
-const DEFAULT_LINK_COLOR = "#999";
-const LINK_CURVATURE = 0.1;
-const DELETED_CONNECTION_LABEL = "deleted";
+const METADATA_COLOR_SHIFT_SPREAD = 1.5;
 
 const fileNameFromPath = (filePath: string): string =>
   filePath.split("/").pop() ?? filePath;
@@ -79,43 +80,6 @@ const styleColor = (type: string): string => {
   const rgb = NODE_STYLE_MAP[type]?.rgb ?? [100, 100, 100];
   return `rgb(${rgb.join(",")})`;
 };
-
-const toFileLink = (edge: GraphFileEdge): GraphLink => {
-  const isDeleted = edge.color === DELETED_DATA_FILE_CONNECTION_COLOR;
-  const isDeletionVector = edge.deletes_from_data_file === true;
-  const label = isDeleted
-    ? DELETED_CONNECTION_LABEL
-    : isDeletionVector
-      ? DELETION_VECTOR_CONNECTION_LABEL
-      : (edge.branch_names ?? "");
-
-  return {
-    source: edge.from,
-    target: edge.to,
-    color: edge.color ?? DEFAULT_LINK_COLOR,
-    label,
-    curvature:
-      edge.curvature ?? (label === "" || isDeleted ? 0 : LINK_CURVATURE),
-    bend: isDeletionVector ? "right" : "none",
-    labelPosition: isDeleted || isDeletionVector ? 0.5 : 0.25,
-    dashed: false,
-  };
-};
-
-const linkBetween = (
-  source: string,
-  target: string,
-  dashed = false,
-): GraphLink => ({
-  source,
-  target,
-  color: DEFAULT_LINK_COLOR,
-  label: "",
-  curvature: 0,
-  bend: "none",
-  labelPosition: 0.25,
-  dashed,
-});
 
 const buildCatalogNode = (metadata: TableMetadata): GraphNodeContent => ({
   id: CATALOG_NODE_ID,
@@ -131,6 +95,8 @@ const buildCatalogNode = (metadata: TableMetadata): GraphNodeContent => ({
     location: metadata.location,
     "format-version": metadata["format-version"],
   },
+  errors: [],
+  warnings: [],
   color: styleColor(FileType.CATALOG),
   level: NODE_STYLE_MAP[FileType.CATALOG]?.level ?? -1,
 });
@@ -139,6 +105,7 @@ const currentMetadataNode = (
   currentMetadataStatus: CurrentMetadataStatus,
   label: string,
   details: GraphNodeDetails,
+  errors: string[] = [],
 ): GraphNodeContent => ({
   id: CURRENT_METADATA_NODE_ID,
   kind: "current_metadata",
@@ -146,6 +113,8 @@ const currentMetadataNode = (
   type: FileType.CURRENT_METADATA,
   label,
   details: { type: FileType.CURRENT_METADATA, ...details },
+  errors,
+  warnings: [],
   color: styleColor(FileType.CURRENT_METADATA),
   level: NODE_STYLE_MAP[FileType.CURRENT_METADATA]?.level ?? -1,
 });
@@ -165,15 +134,52 @@ const buildCurrentMetadataNode = (
   }
   return currentMetadataError === null
     ? currentMetadataNode("loading", "Current metadata · loading…", {})
-    : currentMetadataNode("unavailable", "Current metadata · unavailable", {
-        errors: [currentMetadataError.message],
-      });
+    : currentMetadataNode(
+        "unavailable",
+        "Current metadata · unavailable",
+        { errors: [currentMetadataError.message] },
+        [currentMetadataError.message],
+      );
 };
 
-const toFileNodeContent = (node: GraphFileNode): GraphNodeContent => ({
-  ...node,
-  kind: "file",
-});
+const buildMetadataColorShifts = (
+  nodes: TableGraphNode[],
+): Map<string, number> => {
+  const newestFirst = nodes
+    .filter(isMetadataNode)
+    .map(({ details }) => ({
+      filePath: details.file_path,
+      time: parseUtcDate(details.timestamp)?.getTime() ?? 0,
+    }))
+    .sort((first, second) => second.time - first.time);
+  return new Map(
+    newestFirst.map(({ filePath }, index) => [
+      filePath,
+      1 - index / (METADATA_COLOR_SHIFT_SPREAD * newestFirst.length),
+    ]),
+  );
+};
+
+const buildFileNodes = (nodes: TableGraphNode[]): GraphNodeContent[] => {
+  const colorShifts = buildMetadataColorShifts(nodes);
+  return nodes.map(({ id, label, type, details, errors, warnings }) => {
+    const style = NODE_STYLE_MAP[type];
+    const hasErrors = errors.length > 0;
+    const rgb = hasErrors ? ERROR_NODE_RGB : (style?.rgb ?? [100, 100, 100]);
+    const opacity = hasErrors ? 1 : (colorShifts.get(details.file_path) ?? 1);
+    return {
+      id,
+      kind: "file",
+      type,
+      label,
+      details,
+      errors,
+      warnings,
+      color: `rgba(${rgb.join(",")},${String(opacity)})`,
+      level: style?.level ?? 0,
+    };
+  });
+};
 
 const layoutByLevel = (nodes: GraphNodeContent[]): GraphNode[] => {
   const { levelSeparation, nodeSpacing } = GRAPH_SETTINGS;
@@ -212,22 +218,27 @@ const entryLinks = (
   }
   const links = [linkBetween(CATALOG_NODE_ID, CURRENT_METADATA_NODE_ID)];
   if (currentMetadata.currentMetadataStatus === "resolved") {
-    links.push(linkBetween(CURRENT_METADATA_NODE_ID, mainMetadata.id, true));
+    links.push(
+      linkBetween(CURRENT_METADATA_NODE_ID, mainMetadata.id, { dashed: true }),
+    );
   }
   return links;
 };
 
-export const buildFileGraph = (graph: GraphViewData): FileGraph => {
-  const hasMainMetadata = graph.nodes.some(
+export const buildFileGraph = (
+  tableNodes: TableGraphNode[],
+  metadata: TableMetadata,
+): FileGraph => {
+  const hasMainMetadata = tableNodes.some(
     (node) => node.type === FileType.MAIN_METADATA,
   );
   const nodes = layoutByLevel([
-    ...(hasMainMetadata ? [buildCatalogNode(graph.metadata)] : []),
-    ...graph.nodes.map(toFileNodeContent),
+    ...(hasMainMetadata ? [buildCatalogNode(metadata)] : []),
+    ...buildFileNodes(tableNodes),
   ]);
   return {
     nodes,
-    links: graph.edges.map(toFileLink),
+    links: buildFileLinks(tableNodes),
     catalog: nodes.find((node) => node.kind === "catalog") ?? null,
     mainMetadata:
       nodes.find((node) => node.type === FileType.MAIN_METADATA) ?? null,

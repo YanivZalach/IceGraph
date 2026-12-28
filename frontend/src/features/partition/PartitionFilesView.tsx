@@ -1,18 +1,18 @@
 import type { MouseEvent } from "react";
 import FileTreeLayout from "../fileTree/components/FileTreeLayout";
-import type { FileTreeContext } from "../fileTree/schemas";
+import type { FileTreeGraphIndex } from "../fileTree/types";
 import type { PartitionFilesSummary } from "./api/partitionFilesSchemas";
 import { usePartitionFileGroups } from "./usePartitionFileGroups";
 import { usePartitionFilesState } from "./usePartitionFilesState";
 import { useViewInPartitionGraph } from "./useViewInPartitionGraph";
 
 interface PartitionFilesViewProps {
-  fileTreeContext: FileTreeContext;
+  graphIndex: FileTreeGraphIndex;
   summary: PartitionFilesSummary;
 }
 
 const PartitionFilesView = ({
-  fileTreeContext,
+  graphIndex,
   summary,
 }: PartitionFilesViewProps) => {
   const { viewInGraph } = useViewInPartitionGraph();
@@ -26,7 +26,7 @@ const PartitionFilesView = ({
     partitions,
   } = usePartitionFileGroups({
     fileSearch: state.fileSearch,
-    fileTreeContext,
+    graphIndex,
     filters: summary.filters,
     requestedGroupByFields: state.requestedGroupByFields,
   });
@@ -41,7 +41,7 @@ const PartitionFilesView = ({
     ...new Set(
       files
         .filter((file) => state.checkedFileIds.has(file.id))
-        .map((file) => file.details.file_path ?? file.id),
+        .map((file) => file.details.file_path),
     ),
   ];
   const handleViewInGraph = (
