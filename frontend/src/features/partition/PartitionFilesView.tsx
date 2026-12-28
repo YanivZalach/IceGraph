@@ -1,18 +1,8 @@
 import type { MouseEvent } from "react";
 import FileTreeLayout from "../fileTree/components/FileTreeLayout";
-import {
-  buildFileTreeGraphIndex,
-  isDataFileNode,
-} from "../fileTree/model/graphIndex";
-import {
-  createPartitionPageSearchMatcher,
-  getPartitionMatchLabel,
-  groupPartitionFiles,
-  listGroupableFields,
-} from "../fileTree/model/partitionFileGroups";
-import { getSnapshotFileResult } from "../fileTree/model/snapshotLineage";
 import type { FileTreeContext } from "../fileTree/schemas";
 import type { PartitionFilesSummary } from "./api/partitionFilesSchemas";
+import { usePartitionFileGroups } from "./usePartitionFileGroups";
 import { usePartitionFilesState } from "./usePartitionFilesState";
 import { useViewInPartitionGraph } from "./useViewInPartitionGraph";
 
@@ -27,25 +17,18 @@ const PartitionFilesView = ({
 }: PartitionFilesViewProps) => {
   const { viewInGraph } = useViewInPartitionGraph();
   const state = usePartitionFilesState();
-  const files = fileTreeContext.nodes.filter(isDataFileNode);
-  const graphIndex = buildFileTreeGraphIndex(fileTreeContext);
-  const snapshotErrors = getSnapshotFileResult(
-    graphIndex.snapshots[0],
-    graphIndex,
-    "snapshot",
-  ).errors;
-  const groupableFieldNames = listGroupableFields(
+  const {
+    errors,
     files,
-    summary.filters.map(({ name }) => name),
-  );
-  const groupByFields = state.requestedGroupByFields.filter((fieldName) =>
-    groupableFieldNames.includes(fieldName),
-  );
-  const { partitions, partitionPathNodes } = groupPartitionFiles({
-    files,
-    getRootLabel: getPartitionMatchLabel,
+    groupableFieldNames,
     groupByFields,
-    matchesSearch: createPartitionPageSearchMatcher(state.fileSearch),
+    partitionPathNodes,
+    partitions,
+  } = usePartitionFileGroups({
+    fileSearch: state.fileSearch,
+    fileTreeContext,
+    filters: summary.filters,
+    requestedGroupByFields: state.requestedGroupByFields,
   });
   const expandedItemIds =
     state.expandedItemIds ??
@@ -72,7 +55,7 @@ const PartitionFilesView = ({
     <FileTreeLayout
       checkedFileIds={state.checkedFileIds}
       checkedFilePaths={checkedFilePaths}
-      errors={snapshotErrors}
+      errors={errors}
       expandedItemIds={expandedItemIds}
       groupableFieldNames={groupableFieldNames}
       groupByFields={groupByFields}

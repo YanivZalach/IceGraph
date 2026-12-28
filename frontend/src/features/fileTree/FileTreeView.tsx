@@ -3,24 +3,10 @@ import { useViewInGraph } from "../../hooks/useViewInGraph";
 import FileTreeLayout from "./components/FileTreeLayout";
 import FileTreeViewSettings from "./components/FileTreeViewSettings";
 import NoBranchSnapshotsNotice from "./components/NoBranchSnapshotsNotice";
-import { buildFileTreeGraphIndex } from "./model/graphIndex";
-import {
-  getBranches,
-  getDisplayedSnapshots,
-  selectCurrentSnapshot,
-} from "./model/snapshotSelection";
-import { getSnapshotFileResult } from "./model/snapshotLineage";
-import {
-  buildPartitionPathTree,
-  groupFilesByPartition,
-} from "./model/partitionModel";
-import {
-  createTablePageSearchMatcher,
-  groupPartitionFiles,
-  listGroupableFields,
-} from "./model/partitionFileGroups";
 import type { FileTreeContext } from "./schemas";
+import { useFileGroups } from "./hooks/useFileGroups";
 import { useFileTreeState } from "./hooks/useFileTreeState";
+import { useSnapshotFiles } from "./hooks/useSnapshotFiles";
 
 interface FileTreeViewProps {
   graphData: FileTreeContext;
@@ -31,61 +17,40 @@ const FileTreeView = ({ graphData }: FileTreeViewProps) => {
 
   const pageState = useFileTreeState();
 
-  const graphIndex = buildFileTreeGraphIndex(graphData);
-  const branches = getBranches(graphData);
-  const selectedBranchName = branches.some(
-    (branch) => branch.name === pageState.requestedBranchName,
-  )
-    ? pageState.requestedBranchName
-    : null;
-  const displayedSnapshots = getDisplayedSnapshots(
-    graphIndex,
+  const {
     branches,
-    selectedBranchName,
-  );
-  const currentSnapshotSelection = selectCurrentSnapshot(
+    currentSnapshot,
     displayedSnapshots,
-    pageState.requestedSnapshotId,
-  );
-  const currentSnapshot = currentSnapshotSelection.snapshot;
+    errors,
+    files,
+    graphIndex,
+    selectedBranchName,
+    warnings,
+  } = useSnapshotFiles({
+    graphData,
+    requestedBranchName: pageState.requestedBranchName,
+    requestedSnapshotId: pageState.requestedSnapshotId,
+    scope: pageState.scope,
+  });
   const currentSnapshotId =
     currentSnapshot?.details.snapshot_id ?? currentSnapshot?.id ?? "";
-  const snapshotFileResult = getSnapshotFileResult(
-    currentSnapshot,
-    graphIndex,
-    pageState.scope,
-  );
-  const snapshotFiles = snapshotFileResult.files;
-  const groupableFieldNames = listGroupableFields(snapshotFiles, []);
-  const isDefaultGrouping = pageState.requestedGroupByFields === null;
-  const groupByFields = (
-    pageState.requestedGroupByFields ?? groupableFieldNames
-  ).filter((fieldName) => groupableFieldNames.includes(fieldName));
-  const defaultPartitions = isDefaultGrouping
-    ? groupFilesByPartition(snapshotFiles, pageState.search)
-    : [];
-  const { partitions, partitionPathNodes } = isDefaultGrouping
-    ? {
-        partitions: defaultPartitions,
-        partitionPathNodes: buildPartitionPathTree(defaultPartitions),
-      }
-    : groupPartitionFiles({
-        files: snapshotFiles,
-        groupByFields,
-        matchesSearch: createTablePageSearchMatcher(pageState.search),
-      });
+  const {
+    groupableFieldNames,
+    groupByFields,
+    isDefaultGrouping,
+    partitionPathNodes,
+    partitions,
+  } = useFileGroups({
+    files,
+    requestedGroupByFields: pageState.requestedGroupByFields,
+    search: pageState.search,
+  });
   const checkedFilePaths = [
     ...new Set(
       [...pageState.checkedFileIds].map(
         (id) => graphIndex.nodesById[id]?.details.file_path ?? id,
       ),
     ),
-  ];
-  const snapshotWarnings = [
-    ...new Set([
-      ...currentSnapshotSelection.warnings,
-      ...snapshotFileResult.warnings,
-    ]),
   ];
 
   const handleViewInGraph = (
@@ -114,7 +79,7 @@ const FileTreeView = ({ graphData }: FileTreeViewProps) => {
           <NoBranchSnapshotsNotice branchName={selectedBranchName} />
         ) : undefined
       }
-      errors={snapshotFileResult.errors}
+      errors={errors}
       expandedItemIds={pageState.expandedItemIds}
       groupableFieldNames={groupableFieldNames}
       groupByFields={groupByFields}
@@ -154,7 +119,7 @@ const FileTreeView = ({ graphData }: FileTreeViewProps) => {
         />
       }
       viewMode={pageState.viewMode}
-      warnings={snapshotWarnings}
+      warnings={warnings}
     />
   );
 };

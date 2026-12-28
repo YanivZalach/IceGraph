@@ -63,6 +63,7 @@ export interface GraphConnection {
 
 export interface FileTreeGraphIndex {
   adjacencyByNodeId: Record<string, GraphConnection[]>;
+  hasUnreadableHistory: boolean;
   nodesById: Record<string, GraphNode>;
   snapshots: SnapshotNode[];
   snapshotsBySnapshotId: Record<string, SnapshotNode>;
