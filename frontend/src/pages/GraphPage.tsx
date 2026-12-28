@@ -4,10 +4,12 @@ import GraphView from "../features/graph/GraphView";
 import { graphViewDataSchema } from "../features/graph/graphViewSchemas";
 import { buildFileGraph } from "../features/graph/model/graphModel";
 import { useTableGraphData } from "../features/table/tableGraphData";
+import { buildGraphData } from "../utils/tableGraphData";
 
 const GraphPage = () => {
   const tableName = useSearch({ from: "/table/graph" }).table ?? "";
-  const rawGraphData: unknown = useTableGraphData();
+  const graphData = useTableGraphData();
+  const rawGraphData: unknown = buildGraphData(graphData);
   const graphDataResult = graphViewDataSchema.safeParse(rawGraphData);
   if (!graphDataResult.success) {
     const validationErrors = graphDataResult.error.issues.map(

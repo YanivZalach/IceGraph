@@ -1,10 +1,12 @@
 import { useTableGraphData } from "../features/table/tableGraphData";
+import { buildGraphData } from "../utils/tableGraphData";
 import PanelIssueNotice from "../components/PanelIssueNotice";
 import FileTreeView from "../features/fileTree/FileTreeView";
 import { fileTreeContextSchema } from "../features/fileTree/schemas";
 
 const FileTreePage = () => {
-  const rawGraphData: unknown = useTableGraphData();
+  const graphData = useTableGraphData();
+  const rawGraphData: unknown = buildGraphData(graphData);
   const graphDataResult = fileTreeContextSchema.safeParse(rawGraphData);
   if (!graphDataResult.success) {
     const validationErrors = graphDataResult.error.issues.map(
