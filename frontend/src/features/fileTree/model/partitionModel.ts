@@ -36,16 +36,23 @@ const countRecords = (
   return total;
 };
 
+const calculateAverage = (total: bigint, count: number): bigint | number => {
+  if (count === 0) return 0n;
+  const bigIntCount = BigInt(count);
+  return total % bigIntCount === 0n
+    ? total / bigIntCount
+    : Number(total) / count;
+};
+
 export const calculateFileStatistics = (
   files: DataFileNode[],
 ): FileStatistics => {
   const fileSizes = files
     .map(getFileSizeBytes)
-    .filter((fileSize): fileSize is number => fileSize !== null);
-  const totalSizeBytes = fileSizes.reduce((total, size) => total + size, 0);
+    .filter((fileSize): fileSize is bigint => fileSize !== null);
+  const totalSizeBytes = fileSizes.reduce((total, size) => total + size, 0n);
   return {
-    averageSizeBytes:
-      fileSizes.length === 0 ? 0 : totalSizeBytes / fileSizes.length,
+    averageSizeBytes: calculateAverage(totalSizeBytes, fileSizes.length),
     dataRowCount: countRecords(files, "data"),
     deletionVectorPositionCount: countRecords(files, "deletion_vector"),
     equalityDeleteRecordCount: countRecords(files, "equality_delete"),
@@ -58,23 +65,28 @@ export const calculateFileStatistics = (
     ).length,
     fileCount: files.length,
     hasCompleteFileSizes: fileSizes.length === files.length,
-    largestSizeBytes: fileSizes.length === 0 ? 0 : Math.max(...fileSizes),
+    largestSizeBytes: fileSizes.reduce(
+      (largest, size) => (size > largest ? size : largest),
+      0n,
+    ),
     positionDeleteFileCount: files.filter(
       (file) => file.type === "position_delete",
     ).length,
-    smallestSizeBytes: fileSizes.length === 0 ? 0 : Math.min(...fileSizes),
+    smallestSizeBytes: fileSizes.reduce(
+      (smallest, size) => (size < smallest ? size : smallest),
+      fileSizes[0] ?? 0n,
+    ),
     totalSizeBytes,
   };
 };
 
-export const getFileSizeBytes = (file: DataFileNode): number | null => {
+export const getFileSizeBytes = (file: DataFileNode): bigint | null => {
   const rawFileSize =
     file.type === "deletion_vector"
       ? file.details.content_size_in_bytes
       : file.details.file_size_in_bytes;
-  if (rawFileSize === undefined) return null;
-  const fileSizeBytes = Number(rawFileSize);
-  return Number.isFinite(fileSizeBytes) && fileSizeBytes >= 0
+  const fileSizeBytes = parseSignedInteger(rawFileSize);
+  return fileSizeBytes !== undefined && fileSizeBytes >= 0n
     ? fileSizeBytes
     : null;
 };

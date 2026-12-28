@@ -8,18 +8,13 @@ const identifierSchema = z
 
 const nullableIdentifierSchema = identifierSchema.nullable().optional();
 
-const numericValueSchema = z
-  .union([z.number(), z.string()])
-  .transform((value) => Number(value))
-  .pipe(z.number());
-
 const optionalTimestampSchema = z
   .union([z.string(), z.number()])
   .nullish()
   .transform((value) => value ?? undefined)
   .optional();
 
-const optionalNumericValueSchema = numericValueSchema
+const optionalByteCountSchema = icebergIntegerSchema
   .nullish()
   .transform((value) => value ?? undefined)
   .optional();
@@ -72,7 +67,7 @@ export const fileDetailsSchema = z
     refs: z.record(z.string(), referenceSchema).optional(),
     file_path: z.string().optional(),
     file_size_in_bytes: optionalStringValueSchema,
-    content_size_in_bytes: optionalNumericValueSchema,
+    content_size_in_bytes: optionalByteCountSchema,
     readable_metrics: z.unknown().optional(),
     row_count: icebergIntegerSchema
       .nullish()

@@ -1,6 +1,7 @@
 import { createColumnHelper } from "@tanstack/react-table";
+import type { ReactNode } from "react";
 import { STATISTICS_TABLE_FEATURES } from "../shared/components/statisticsTableBase";
-import { formatBytesAsMebibytes } from "../shared/lib/formatBytes";
+import ByteSize from "../shared/components/ByteSize";
 import { formatReadableMetricValue } from "../utils/readableMetrics";
 import {
   compareBigInts,
@@ -34,7 +35,7 @@ const isMissingMetric = (value: unknown): boolean =>
 const bigIntColumn = (
   key: BigIntKey,
   header: string,
-  formatValue = formatMetricInteger,
+  formatValue: (value: bigint | undefined) => ReactNode = formatMetricInteger,
 ) =>
   columnHelper.accessor((row) => row[key], {
     cell: ({ getValue }) => formatValue(getValue()),
@@ -123,7 +124,7 @@ const createColumns = (sizeScope: "file" | "files") =>
         first.original.fieldType.localeCompare(second.original.fieldType),
     }),
     bigIntColumn("columnSizeBytes", "column size", (value) =>
-      value === undefined ? "-" : formatBytesAsMebibytes(value.toString()),
+      value === undefined ? "-" : <ByteSize byteCount={value} />,
     ),
     ratioColumn("columnSizePercentage", `column size % of ${sizeScope}`),
     bigIntColumn("valueCount", "value count"),

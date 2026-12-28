@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { cn } from "../../../shared/lib/cn";
 
 export const CHIP_BASE_CLASS =
@@ -11,7 +12,7 @@ const TONE_CLASS: Record<ChipTone, string> = {
 };
 
 interface ChipProps {
-  text: string;
+  text: ReactNode;
   tone: ChipTone;
 }
 

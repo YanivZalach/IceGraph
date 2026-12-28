@@ -4,6 +4,7 @@ from typing import Any, Dict, List, Optional
 
 from backends.ports.statistics_port import PartitionStatisticsRow, PartitionStatisticsSource
 from base_classes.base_file import BaseFile
+from base_classes.utils import format_byte_count
 from collectors.collect_metadata import MetadataFileRecord
 from collectors.statistics_collector import HiddenStatisticsMetadata, StatisticsCollector
 from collectors.utils import format_partition
@@ -14,6 +15,7 @@ from icegraph_logger import logger
 JSON_SAFE_VALUE_TYPES = (bool, int, float, str)
 PARTITION_STATISTICS_FILE_FORMATS = {"parquet", "orc", "avro"}
 DEFAULT_PARTITION_STATISTICS_FILE_FORMAT = "parquet"
+BYTE_COUNT_SUFFIX = "_in_bytes"
 
 
 @dataclass
@@ -114,7 +116,9 @@ class CollectPartitionStatistics(StatisticsCollector):
             statistics_file.partitions_count = int(statistics_row["summary"]["partitions_count"])
             statistics_file.partitions_with_deletes = statistics_row["summary"]["partitions_with_deletes"]
             statistics_file.partition_distribution = {
-                metric: value for metric, value in (statistics_row["summary"]["partition_distribution"] or {}).items() if value is not None
+                metric: self._parse_distribution_metric(metric, value)
+                for metric, value in (statistics_row["summary"]["partition_distribution"] or {}).items()
+                if value is not None
             }
             sampled_partitions = sorted(
                 statistics_row.get("sampled_partitions", []),
@@ -126,6 +130,13 @@ class CollectPartitionStatistics(StatisticsCollector):
         except Exception as e:
             logger.error(f"[{self._table_name}] Partition statistics file parse error for {statistics_file.file_path}", exc_info=True)
             statistics_file.errors.append(str(e))
+
+    @staticmethod
+    def _parse_distribution_metric(metric: str, distribution: Dict[str, Any]) -> Dict[str, Any]:
+        if not metric.endswith(BYTE_COUNT_SUFFIX):
+            return distribution
+
+        return {statistic: format_byte_count(value) for statistic, value in distribution.items()}
 
     @staticmethod
     def _file_format(file_path: str) -> str:
@@ -143,5 +154,8 @@ class CollectPartitionStatistics(StatisticsCollector):
     def _parse_partition_value(column: str, value: Any) -> Any:
         if column == "partition":
             return format_partition(value)
+
+        if column.endswith(BYTE_COUNT_SUFFIX):
+            return format_byte_count(value)
 
         return value if value is None or isinstance(value, JSON_SAFE_VALUE_TYPES) else str(value)

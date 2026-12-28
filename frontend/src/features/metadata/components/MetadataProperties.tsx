@@ -1,5 +1,10 @@
 import MetadataJson from "./MetadataJson";
 import CopyIconButton from "../../../components/CopyIconButton";
+import ByteSize from "../../../shared/components/ByteSize";
+import {
+  isByteFieldName,
+  isValidByteCount,
+} from "../../../shared/lib/formatBytes";
 import {
   UI_EXPANDABLE_BODY_CLASS,
   UI_EXPANDABLE_SUMMARY_CLASS,
@@ -98,7 +103,13 @@ const MetadataProperties = ({ properties }: MetadataPropertiesProps) => {
               <code className="text-xs break-words text-accent-text">
                 {key}
               </code>
-              {json !== null ? (
+              {plain !== undefined &&
+              isByteFieldName(key) &&
+              isValidByteCount(plain) ? (
+                <span className="text-sm text-slate-300">
+                  <ByteSize byteCount={plain} />
+                </span>
+              ) : json !== null ? (
                 <details
                   className="min-w-0"
                   open={json.split("\n").length <= 8}

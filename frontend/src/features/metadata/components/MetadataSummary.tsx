@@ -4,9 +4,8 @@ import {
   formatMetadataTime,
   integerText,
 } from "../metadataPresentation";
-import { formatBytesAsGibibytes } from "../../../shared/lib/formatBytes";
+import ByteSize from "../../../shared/components/ByteSize";
 import HelpTerm from "../../../shared/components/HelpTerm";
-import CopyIconButton from "../../../components/CopyIconButton";
 
 interface MetadataSummaryProps {
   metadata: TableMetadata;
@@ -63,21 +62,9 @@ const MetadataSummary = ({ metadata }: MetadataSummaryProps) => {
           <span className="text-xs text-slate-400">
             Total file size (data + deletes)
           </span>
-          <p
-            className="mt-2 text-2xl font-semibold text-ink"
-            title={bytes === null ? undefined : `${formatCount(bytes)} bytes`}
-          >
-            {bytes === null ? "Unavailable" : formatBytesAsGibibytes(bytes)}
+          <p className="mt-2 text-2xl font-semibold text-ink">
+            {bytes === null ? "Unavailable" : <ByteSize byteCount={bytes} />}
           </p>
-          {bytes !== null && (
-            <details className="mt-2 text-xs text-slate-400">
-              <summary className="cursor-pointer">Exact bytes</summary>
-              <div className="mt-2 flex items-center gap-2">
-                <p className="min-w-0 break-all font-mono">{bytes}</p>
-                <CopyIconButton text={bytes} title="Copy exact bytes" />
-              </div>
-            </details>
-          )}
         </div>
       </div>
       {!hasSnapshot && (

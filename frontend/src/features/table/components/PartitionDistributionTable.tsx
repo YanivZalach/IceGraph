@@ -1,11 +1,12 @@
 import { createColumnHelper } from "@tanstack/react-table";
+import type { ReactNode } from "react";
 import type { z } from "zod";
 import { UI_HELPER_TEXT_CLASS } from "../../../uiTypography";
 import {
-  formatBytesAsMebibytes,
   isByteFieldName,
   stripByteUnitFromFieldName,
 } from "../../../shared/lib/formatBytes";
+import ByteSize from "../../../shared/components/ByteSize";
 import StatisticsTable from "../../../shared/components/StatisticsTable";
 import {
   formatValue,
@@ -37,9 +38,9 @@ const columnHelper = createColumnHelper<
 const formatStatisticValue = (
   statistic: string,
   value: StatisticValue,
-): string => {
+): ReactNode => {
   if (value === null) return "";
-  if (isByteFieldName(statistic)) return formatBytesAsMebibytes(value);
+  if (isByteFieldName(statistic)) return <ByteSize byteCount={value} />;
   return typeof value === "number" && !Number.isInteger(value)
     ? value.toFixed(AVERAGE_FRACTION_DIGITS)
     : formatValue(value);

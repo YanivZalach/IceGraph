@@ -8,6 +8,7 @@ import type {
   ChangeValueRow,
 } from "../../lib/details/summaryTables";
 import { humanizeLabel } from "../../lib/format/humanizeSummary";
+import SummaryValue from "./SummaryValue";
 
 interface ChangeCountsSectionProps {
   title: string;
@@ -16,17 +17,25 @@ interface ChangeCountsSectionProps {
 }
 
 interface CountValueProps {
+  metric: string;
   cell: ChangeCountCell | null;
 }
 
-const CountValue = ({ cell }: CountValueProps) => {
+const CountValue = ({ metric, cell }: CountValueProps) => {
   if (cell === null) {
     return <>—</>;
   }
-  if (cell.emphasis === null) {
-    return <>{cell.text}</>;
-  }
-  return <Chip text={cell.text} tone={cell.emphasis} />;
+  const signedValue = (
+    <>
+      {cell.sign}
+      <SummaryValue label={metric} value={cell.value} />
+    </>
+  );
+  return cell.emphasis === null ? (
+    signedValue
+  ) : (
+    <Chip text={signedValue} tone={cell.emphasis} />
+  );
 };
 
 const CELL_CLASS = cn(
@@ -66,10 +75,10 @@ const ChangeCountsSection = ({
           <tr key={count.metric} className="border-b border-edge last:border-0">
             <td className={LABEL_CELL_CLASS}>{humanizeLabel(count.metric)}</td>
             <td className={CELL_CLASS}>
-              <CountValue cell={count.added} />
+              <CountValue metric={count.metric} cell={count.added} />
             </td>
             <td className={CELL_CLASS}>
-              <CountValue cell={count.removed} />
+              <CountValue metric={count.metric} cell={count.removed} />
             </td>
           </tr>
         ))}
@@ -85,7 +94,11 @@ const ChangeCountsSection = ({
                   : "text-slate-400",
               )}
             >
-              {row.text ?? "—"}
+              {row.value === null ? (
+                "—"
+              ) : (
+                <SummaryValue label={row.label} value={row.value} />
+              )}
             </td>
           </tr>
         ))}

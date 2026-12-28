@@ -5,7 +5,10 @@ import {
   PanelSectionTitle,
 } from "../../../components/PanelContent";
 import { fileTypeLabel } from "../../../graphConstants.js";
-import { formatBytesAsMebibytes } from "../../../shared/lib/formatBytes";
+import {
+  isByteFieldName,
+  stripByteUnitFromFieldName,
+} from "../../../shared/lib/formatBytes";
 import { isEmptyValue } from "../../../shared/lib/isEmptyValue";
 import { parseSignedInteger } from "../../../shared/components/statisticsTableBase";
 import { calculateFileStatistics } from "../model/partitionModel";
@@ -58,23 +61,6 @@ const FileTreeInspectorContent = ({
     file === null
       ? []
       : [
-          file.details.file_size_in_bytes === undefined
-            ? null
-            : [
-                file.type === "deletion_vector"
-                  ? "Puffin file size"
-                  : "File size",
-                formatBytesAsMebibytes(file.details.file_size_in_bytes),
-              ],
-          file.type !== "deletion_vector" ||
-          file.details.content_size_in_bytes === undefined
-            ? null
-            : [
-                "Vector size (used in totals)",
-                formatBytesAsMebibytes(
-                  String(file.details.content_size_in_bytes),
-                ),
-              ],
           [
             {
               data: "Data rows (before deletes)",
@@ -91,6 +77,25 @@ const FileTreeInspectorContent = ({
             : ["Format", file.details.format],
           ["File type", fileTypeLabel(file.type)],
         ].filter((row): row is [string, string] => row !== null);
+  const fileSizeRows =
+    file === null
+      ? []
+      : [
+          {
+            label:
+              file.type === "deletion_vector"
+                ? "Puffin file size"
+                : "File size",
+            byteCount: file.details.file_size_in_bytes,
+          },
+          {
+            label: "Vector size (used in totals)",
+            byteCount:
+              file.type === "deletion_vector"
+                ? file.details.content_size_in_bytes
+                : undefined,
+          },
+        ].filter(({ byteCount }) => byteCount !== undefined);
   const fileDetailRows =
     file === null
       ? []
@@ -107,6 +112,14 @@ const FileTreeInspectorContent = ({
         <section>
           <PanelSectionTitle className="mb-3">File summary</PanelSectionTitle>
           <div className="flex flex-col gap-3">
+            {fileSizeRows.map(({ label, byteCount }) => (
+              <PanelDetailRow
+                key={label}
+                label={label}
+                value={byteCount}
+                isByteSize
+              />
+            ))}
             {fileSummaryRows.map(([label, value]) => (
               <PanelDetailRow key={label} label={label} value={value} />
             ))}
@@ -147,8 +160,9 @@ const FileTreeInspectorContent = ({
               {fileDetailRows.map(([key, value]) => (
                 <PanelDetailRow
                   key={key}
-                  label={humanizeKey(key)}
+                  label={humanizeKey(stripByteUnitFromFieldName(key))}
                   value={value}
+                  isByteSize={isByteFieldName(key)}
                 />
               ))}
             </div>

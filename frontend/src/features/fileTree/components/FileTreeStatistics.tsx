@@ -1,5 +1,6 @@
+import type { ReactNode } from "react";
+import ByteSize from "../../../shared/components/ByteSize";
 import HelpTerm from "../../../shared/components/HelpTerm";
-import { formatBytesAsMebibytes } from "../../../shared/lib/formatBytes";
 import type { FileStatistics } from "../types";
 
 interface FileTreeStatisticsProps {
@@ -7,14 +8,12 @@ interface FileTreeStatisticsProps {
 }
 
 const FileTreeStatistics = ({ statistics }: FileTreeStatisticsProps) => {
-  const formatByteCount = (byteCount: number): string =>
-    formatBytesAsMebibytes(String(byteCount));
   const hasDeletionVectors = statistics.deletionVectorCount > 0;
-  const rows = [
-    ["Total size", formatByteCount(statistics.totalSizeBytes)],
-    ["Average file size", formatByteCount(statistics.averageSizeBytes)],
-    ["Smallest file", formatByteCount(statistics.smallestSizeBytes)],
-    ["Largest file", formatByteCount(statistics.largestSizeBytes)],
+  const rows: [string, ReactNode][] = [
+    ["Total size", <ByteSize byteCount={statistics.totalSizeBytes} />],
+    ["Average file size", <ByteSize byteCount={statistics.averageSizeBytes} />],
+    ["Smallest file", <ByteSize byteCount={statistics.smallestSizeBytes} />],
+    ["Largest file", <ByteSize byteCount={statistics.largestSizeBytes} />],
     [
       "Data rows (before deletes)",
       statistics.dataRowCount?.toLocaleString() ?? "Unavailable",
@@ -24,13 +23,13 @@ const FileTreeStatistics = ({ statistics }: FileTreeStatisticsProps) => {
       statistics.positionDeleteRecordCount?.toLocaleString() ?? "Unavailable",
     ],
     ...(hasDeletionVectors
-      ? [
+      ? ([
           [
             "Deleted positions (vectors)",
             statistics.deletionVectorPositionCount?.toLocaleString() ??
               "Unavailable",
           ],
-        ]
+        ] satisfies [string, ReactNode][])
       : []),
     [
       "Equality delete records",

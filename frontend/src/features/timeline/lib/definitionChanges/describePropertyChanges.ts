@@ -1,11 +1,10 @@
 import type { TableProperties } from "../../api/nodeSchemas";
-import { formatByteSize } from "../format/backendSize";
+import { formatBytes } from "../../../../shared/lib/formatBytes";
 import { sameTextChange, type DescribedChange } from "./describedChange";
 
 /** `-size` alone is not a unit: `read.parquet.vectorization.batch-size` counts rows. */
 const BYTE_SIZE_PROPERTY_PATTERN = /-bytes$/;
-/** 15 digits keeps Number() exact; longer values are shown as written. */
-const SAFE_WHOLE_NUMBER_PATTERN = /^\d{1,15}$/;
+const WHOLE_NUMBER_PATTERN = /^\d+$/;
 
 /** Stamped fresh by Nessie on every commit — bookkeeping, not a setting change. */
 const ALWAYS_IGNORED_KEYS = new Set(["nessie.commit.id"]);
@@ -28,8 +27,8 @@ export const describeIgnoredPropertyChanges = (
     );
 
 const formatPropertyValue = (key: string, value: string): string =>
-  BYTE_SIZE_PROPERTY_PATTERN.test(key) && SAFE_WHOLE_NUMBER_PATTERN.test(value)
-    ? formatByteSize(Number(value))
+  BYTE_SIZE_PROPERTY_PATTERN.test(key) && WHOLE_NUMBER_PATTERN.test(value)
+    ? formatBytes(value)
     : value;
 
 export const describePropertyChanges = (

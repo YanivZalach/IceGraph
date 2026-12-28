@@ -4,6 +4,7 @@ import PanelIssueNotice from "../../../components/PanelIssueNotice";
 import ReadableMetricsSummary from "../../../components/ReadableMetricsSummary";
 import { FileType } from "../../../graphConstants";
 import { isEmptyValue } from "../../../shared/lib/isEmptyValue";
+import { parseMetricInteger } from "../../../utils/readableMetricsStatistics";
 import PartitionDistributionTable from "../../table/components/PartitionDistributionTable";
 import PartitionStatisticsTable from "../../table/components/PartitionStatisticsTable";
 import PartitionValues, {
@@ -34,15 +35,6 @@ const READABLE_METRICS_FILE_TYPES = new Set<string>([
 ]);
 
 const PARTITION_KEYS = new Set(["partition", "partitions"]);
-
-const parseFileSizeBytes = (details: Details): number | null => {
-  const rawFileSize = details.file_size_in_bytes;
-  if (rawFileSize === undefined || rawFileSize === null) return null;
-  const fileSizeBytes = Number(rawFileSize);
-  return Number.isSafeInteger(fileSizeBytes) && fileSizeBytes >= 0
-    ? fileSizeBytes
-    : null;
-};
 
 interface GraphNodeDetailsProps {
   nodeId: string;
@@ -130,7 +122,8 @@ const ReadableMetrics = ({ details }: { details: Details }) => {
   }
   const readableMetrics = parsedMetrics.data;
   if (Object.keys(readableMetrics).length === 0) return null;
-  const totalFileSizeBytes = parseFileSizeBytes(details);
+  const totalFileSizeBytes =
+    parseMetricInteger(details.file_size_in_bytes) ?? null;
 
   return (
     <>
