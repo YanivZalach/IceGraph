@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Navigate } from "@tanstack/react-router";
 import GraphCollectionChecklist from "../../../components/GraphCollectionChecklist";
 import { UI_BODY_MUTED_CLASS } from "../../../uiTypography";
@@ -23,10 +23,7 @@ const PartitionPreparation = ({
   request,
   onBack,
 }: PartitionPreparationProps) => {
-  const queryClient = useQueryClient();
-  const partitionFilesQuery = useQuery(
-    partitionFilesQueryOptions(request, queryClient),
-  );
+  const partitionFilesQuery = useQuery(partitionFilesQueryOptions(request));
   const progressQuery = useQuery(partitionFilesProgressQueryOptions(request));
 
   if (partitionFilesQuery.isSuccess)

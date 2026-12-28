@@ -22,6 +22,7 @@ import {
   graphProgressQueryOptions,
   graphQueryKey,
   graphQueryOptions,
+  readGraphRequest,
   requestGraphRebuild,
 } from "../table/api/graphQueries";
 import { tableMetadataQueryOptions } from "../table/api/tableMetadataQueries";
@@ -35,21 +36,11 @@ export const TableSpecsProvider = ({ children }: { children: ReactNode }) => {
   const isSpecsHistoryEntry = useRouterState({
     select: (state) => isSpecsOverlayState(state.location.state),
   });
-  const graphRequestParameters = {
-    tableName: typeof search.table === "string" ? search.table : "",
-    startSnapshotId:
-      typeof search.start_snapshot_id === "string"
-        ? search.start_snapshot_id
-        : "",
-    endSnapshotId:
-      typeof search.end_snapshot_id === "string" ? search.end_snapshot_id : "",
-  };
+  const graphRequestParameters = readGraphRequest(search);
   // Even a disabled observer keeps its result in memory, so observe a graph only on table pages.
   const observedGraphs = isTablePage ? [graphRequestParameters] : [];
   const [graphQuery] = useQueries({
-    queries: observedGraphs.map((parameters) =>
-      graphQueryOptions(parameters, queryClient),
-    ),
+    queries: observedGraphs.map(graphQueryOptions),
   });
   const tableMetadataQuery = useQuery({
     ...tableMetadataQueryOptions(graphRequestParameters.tableName),
