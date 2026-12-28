@@ -88,6 +88,7 @@ const PartitionStatistics = ({ details }: { details: Details }) => {
     <>
       {details.partition_distribution && (
         <PartitionDistributionTable
+          hasRawSizes
           partitionDistribution={details.partition_distribution}
         />
       )}
@@ -128,11 +129,13 @@ const ReadableMetrics = ({ details }: { details: Details }) => {
   return (
     <>
       <ReadableMetricsSummary
+        hasRawSizes
         readableMetrics={readableMetrics}
         sizeScope="file"
         totalFileSizeBytes={totalFileSizeBytes}
       />
       <DataFileReadableMetricsTable
+        hasRawSizes
         readableMetrics={readableMetrics}
         sizeScope="file"
         totalFileSizeBytes={totalFileSizeBytes}

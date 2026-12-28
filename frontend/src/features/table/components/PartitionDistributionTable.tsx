@@ -23,6 +23,7 @@ interface DistributionRow extends MinAvgMax {
 }
 
 interface PartitionDistributionTableProps {
+  hasRawSizes?: boolean;
   partitionDistribution: PartitionDistribution;
 }
 
@@ -38,35 +39,42 @@ const columnHelper = createColumnHelper<
 const formatStatisticValue = (
   statistic: string,
   value: StatisticValue,
+  hasRawSizes: boolean,
 ): ReactNode => {
   if (value === null) return "";
-  if (isByteFieldName(statistic)) return <ByteSize byteCount={value} />;
+  if (isByteFieldName(statistic)) {
+    return hasRawSizes ? formatValue(value) : <ByteSize byteCount={value} />;
+  }
   return typeof value === "number" && !Number.isInteger(value)
     ? value.toFixed(AVERAGE_FRACTION_DIGITS)
     : formatValue(value);
 };
 
-const columns = columnHelper.columns([
-  columnHelper.accessor((row) => row.statistic, {
-    cell: ({ getValue }) => {
-      const statistic = getValue();
-      return isByteFieldName(statistic)
-        ? stripByteUnitFromFieldName(statistic)
-        : statistic;
-    },
-    header: STATISTIC_COLUMN,
-    id: STATISTIC_COLUMN,
-  }),
-  ...MIN_AVG_MAX_KEYS.map((key) =>
-    columnHelper.accessor((row) => row[key], {
-      cell: ({ getValue, row }) =>
-        formatStatisticValue(row.original.statistic, getValue()),
-      enableSorting: false,
-      header: key,
-      id: key,
+const createColumns = (hasRawSizes: boolean) =>
+  columnHelper.columns([
+    columnHelper.accessor((row) => row.statistic, {
+      cell: ({ getValue }) => {
+        const statistic = getValue();
+        return !hasRawSizes && isByteFieldName(statistic)
+          ? stripByteUnitFromFieldName(statistic)
+          : statistic;
+      },
+      header: STATISTIC_COLUMN,
+      id: STATISTIC_COLUMN,
     }),
-  ),
-]);
+    ...MIN_AVG_MAX_KEYS.map((key) =>
+      columnHelper.accessor((row) => row[key], {
+        cell: ({ getValue, row }) =>
+          formatStatisticValue(row.original.statistic, getValue(), hasRawSizes),
+        enableSorting: false,
+        header: key,
+        id: key,
+      }),
+    ),
+  ]);
+
+const COLUMNS = createColumns(false);
+const RAW_SIZE_COLUMNS = createColumns(true);
 
 const buildRows = (
   partitionDistribution: PartitionDistribution,
@@ -76,11 +84,12 @@ const buildRows = (
   );
 
 const PartitionDistributionTable = ({
+  hasRawSizes = false,
   partitionDistribution,
 }: PartitionDistributionTableProps) => {
   return (
     <StatisticsTable
-      columns={columns}
+      columns={hasRawSizes ? RAW_SIZE_COLUMNS : COLUMNS}
       description={
         <p className={`${UI_HELPER_TEXT_CLASS} mb-2`}>
           Per partition across all partitions
