@@ -6,14 +6,26 @@ import { icebergIntegerSchema } from "./api/metadataSchemas";
 const fileIdSchema = z.union([z.string(), z.number()]).transform(String);
 const snapshotIdSchema = icebergIntegerSchema.transform(String);
 
-// Entries, because an object would lose a reference named "__proto__".
-const listReferences = (refs: unknown): unknown =>
-  typeof refs === "object" && refs !== null
-    ? Object.entries(refs).map(([name, reference]: [string, unknown]) => ({
-        name,
-        reference,
-      }))
-    : refs;
+const referencesSchema = z
+  .custom<Record<string, unknown>>(
+    (refs) => typeof refs === "object" && refs !== null && !Array.isArray(refs),
+    "Invalid input: expected an object",
+  )
+  // Entries, because an object would lose a reference named "__proto__".
+  .transform((refs) =>
+    Object.entries(refs).map(([name, reference]) => ({ name, reference })),
+  )
+  .pipe(
+    z.array(
+      z.object({
+        name: z.string(),
+        reference: z.object({
+          type: z.string(),
+          "snapshot-id": snapshotIdSchema,
+        }),
+      }),
+    ),
+  );
 
 const linkFieldsSchema = z.object({
   snapshot_id: snapshotIdSchema.nullish(),
@@ -24,20 +36,7 @@ const linkFieldsSchema = z.object({
   deleted_child_files: z.array(fileIdSchema).nullish(),
   errors: z.array(z.string()).nullish(),
   warnings: z.array(z.string()).nullish(),
-  refs: z.preprocess(
-    listReferences,
-    z
-      .array(
-        z.object({
-          name: z.string(),
-          reference: z.object({
-            type: z.string(),
-            "snapshot-id": snapshotIdSchema,
-          }),
-        }),
-      )
-      .nullish(),
-  ),
+  refs: referencesSchema.nullish(),
 });
 
 interface SnapshotReference {
@@ -62,7 +61,7 @@ export interface TableGraphNode {
   details: GraphNode;
 }
 
-export type TableGraphNodes =
+type TableGraphNodes =
   | { success: true; nodes: TableGraphNode[] }
   | { success: false; issues: string[] };
 

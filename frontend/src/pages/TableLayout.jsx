@@ -139,8 +139,7 @@ export default function TableLayout() {
     <div className="flex-1 flex overflow-hidden relative">
       <TableGraphDataContext.Provider value={graphQuery.data}>
         {/* Boundary below TableLayout: a suspending tab chunk must not
-            reach the root Suspense, which would unmount TableLayout and
-            wipe the graph selection (sessionStorage cleared on mount). */}
+            reach the root Suspense, which would unmount TableLayout. */}
         <Suspense fallback={<PageLoader />}>
           <Outlet />
         </Suspense>
