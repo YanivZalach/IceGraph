@@ -10,10 +10,7 @@ import {
   partitionFilesQueryOptions,
 } from "../features/partition/api/partitionFilesQueries";
 import PartitionFilesError from "../features/partition/components/PartitionFilesError";
-import {
-  PartitionDataContext,
-  buildPartitionData,
-} from "../features/partition/partitionData";
+import { PartitionDataContext } from "../features/partition/partitionData";
 import {
   formatPartitionFilters,
   formatPartitionSnapshot,
@@ -95,7 +92,10 @@ const PartitionLayout = () => {
   return (
     <div className="relative flex flex-1 overflow-hidden">
       <PartitionDataContext.Provider
-        value={buildPartitionData(partitionFilesQuery.data, metadataQuery.data)}
+        value={{
+          partitionFiles: partitionFilesQuery.data,
+          metadata: metadataQuery.data,
+        }}
       >
         <Suspense fallback={<PageLoader />}>
           <Outlet />

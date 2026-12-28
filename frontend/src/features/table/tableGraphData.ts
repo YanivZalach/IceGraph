@@ -1,17 +1,10 @@
 import { createContext, useContext } from "react";
 
-import type { TableMetadata } from "./api/metadataSchemas";
+import type { GraphData } from "./api/graphSchemas";
 
-export interface TableGraphData {
-  nodes: unknown[];
-  edges: unknown[];
-  metadata: TableMetadata;
-  errors: Record<string, string[]>;
-}
+export const TableGraphDataContext = createContext<GraphData | null>(null);
 
-export const TableGraphDataContext = createContext<TableGraphData | null>(null);
-
-export const useTableGraphData = (): TableGraphData => {
+export const useTableGraphData = (): GraphData => {
   const tableGraphData = useContext(TableGraphDataContext);
   if (tableGraphData === null) {
     throw new Error("useTableGraphData must be used under its provider");

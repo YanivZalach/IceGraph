@@ -16,7 +16,6 @@ import {
   isNotIcebergTableError,
 } from "../features/table/api/tableDescriptionQueries";
 import { useTableSpecs } from "../features/specs/tableSpecs";
-import { buildGraphData } from "../utils/tableGraphData";
 
 export default function TableLayout() {
   const search = useSearch({ strict: false });
@@ -58,7 +57,6 @@ export default function TableLayout() {
       : graphQuery?.isError
         ? graphQuery.error?.message || "Failed to load graph"
         : null;
-  const graphData = graphQuery?.data ? buildGraphData(graphQuery.data) : null;
 
   if (loading) {
     return (
@@ -139,17 +137,17 @@ export default function TableLayout() {
 
   return (
     <div className="flex-1 flex overflow-hidden relative">
-      <TableGraphDataContext.Provider value={graphData}>
+      <TableGraphDataContext.Provider value={graphQuery.data}>
         {/* Boundary below TableLayout: a suspending tab chunk must not
             reach the root Suspense, which would unmount TableLayout and
             wipe the graph selection (sessionStorage cleared on mount). */}
         <Suspense fallback={<PageLoader />}>
           <Outlet />
         </Suspense>
+        <Assistant />
       </TableGraphDataContext.Provider>
 
       <SpecDetailsOverlay />
-      <Assistant />
       {issuesOpen && (errors || warnings) && (
         <div
           className="fixed inset-0 z-[9999] bg-black/60 flex items-center justify-center font-sans"
