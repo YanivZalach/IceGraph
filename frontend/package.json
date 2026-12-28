@@ -33,7 +33,7 @@
     "react-resizable-panels": "^4.24.0",
     "remark-gfm": "^4.0.1",
     "tailwind-merge": "^3.6.0",
-    "zod": "^4.4.3"
+    "zod": "^4.6.6"
   },
   "devDependencies": {
     "@eslint-community/eslint-plugin-eslint-comments": "^4.7.2",
@@ -61,7 +61,7 @@
     "typescript": "^6.0.3",
     "typescript-eslint": "^8.67.0",
     "unist-util-visit": "^5.1.0",
-    "vite": "^7.0.0"
+    "vite": "^7.3.8"
   },
   "msw": {
     "workerDirectory": [
