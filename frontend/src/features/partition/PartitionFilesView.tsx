@@ -1,5 +1,4 @@
 import type { MouseEvent } from "react";
-import { useViewInGraph } from "../../hooks/useViewInGraph";
 import FileTreeLayout from "../fileTree/components/FileTreeLayout";
 import {
   buildFileTreeGraphIndex,
@@ -15,6 +14,7 @@ import { getSnapshotFileResult } from "../fileTree/model/snapshotLineage";
 import type { FileTreeContext } from "../fileTree/schemas";
 import type { PartitionFilesSummary } from "./api/partitionFilesSchemas";
 import { usePartitionFilesState } from "./usePartitionFilesState";
+import { useViewInPartitionGraph } from "./useViewInPartitionGraph";
 
 interface PartitionFilesViewProps {
   fileTreeContext: FileTreeContext;
@@ -25,7 +25,7 @@ const PartitionFilesView = ({
   fileTreeContext,
   summary,
 }: PartitionFilesViewProps) => {
-  const { viewInGraph } = useViewInGraph("/partition/graph");
+  const { viewInGraph } = useViewInPartitionGraph();
   const state = usePartitionFilesState();
   const files = fileTreeContext.nodes.filter(isDataFileNode);
   const graphIndex = buildFileTreeGraphIndex(fileTreeContext);
