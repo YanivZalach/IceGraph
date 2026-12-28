@@ -1,9 +1,6 @@
-import JSONbig from "json-bigint";
 import { z } from "zod";
 import { env } from "./env";
 import { getUserId } from "./userId";
-
-const jsonWithBigIntsAsStrings = JSONbig({ storeAsString: true });
 
 const errorBodySchema = z.object({ error: z.string() });
 
@@ -48,7 +45,7 @@ export const fetchFromApi = async <Output>(
     body = options.formBody.toString();
   } else if (options.jsonBody !== undefined) {
     headers.set("Content-Type", "application/json");
-    body = jsonWithBigIntsAsStrings.stringify(options.jsonBody);
+    body = JSON.stringify(options.jsonBody);
   }
 
   const response = await fetch(`${env.apiBaseUrl}${path}`, {
@@ -64,7 +61,7 @@ export const fetchFromApi = async <Output>(
 
   const responseText = await response.text();
   const responseBody: unknown =
-    responseText === "" ? null : jsonWithBigIntsAsStrings.parse(responseText);
+    responseText === "" ? null : JSON.parse(responseText);
 
   if (!response.ok) {
     throw new ApiError(response.status, responseBody);

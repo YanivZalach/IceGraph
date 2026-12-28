@@ -2,6 +2,7 @@ from typing import Any
 
 from base_classes.table_action import TableAction
 from base_classes.utils import timed
+from graph_normalizer.utils import to_json_safe
 from icegraph_logger import logger
 
 COLUMNS_SECTION_TITLE = "Columns"
@@ -22,13 +23,15 @@ class TableDescriptionCollector(TableAction):
         if schema is None:
             sections.insert(0, {"title": COLUMNS_SECTION_TITLE, "rows": description.column_rows})
 
-        return {
-            "schema": schema,
-            "partitions": description.partition_rows,
-            "sections": sections,
-            "properties": properties,
-            "warnings": self._warnings,
-        }
+        return to_json_safe(
+            {
+                "schema": schema,
+                "partitions": description.partition_rows,
+                "sections": sections,
+                "properties": properties,
+                "warnings": self._warnings,
+            }
+        )
 
     def _collect_schema(self) -> dict[str, Any] | None:
         try:
