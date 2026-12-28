@@ -13,17 +13,30 @@ import {
   writeGraphCache,
   type GraphRequestParameters,
 } from "./graphCache";
+import { collectJob } from "./collectJob";
 import {
   graphJobPollResponseSchema,
-  graphJobSubmissionSchema,
   graphMetadataFileSchema,
   type GraphData,
   type GraphStages,
 } from "./graphSchemas";
 
-const GRAPH_POLL_INTERVAL_MS = 700;
 const GRAPH_CACHE_READ_TIMEOUT_MS = 5000;
 const requestedGraphRebuilds = new Set<string>();
+
+export const readGraphRequest = (search: {
+  table?: unknown;
+  start_snapshot_id?: unknown;
+  end_snapshot_id?: unknown;
+}): GraphRequestParameters => ({
+  tableName: typeof search.table === "string" ? search.table : "",
+  startSnapshotId:
+    typeof search.start_snapshot_id === "string"
+      ? search.start_snapshot_id
+      : "",
+  endSnapshotId:
+    typeof search.end_snapshot_id === "string" ? search.end_snapshot_id : "",
+});
 
 export const graphQueryKey = (parameters: GraphRequestParameters) =>
   [
@@ -77,20 +90,6 @@ const clearGraphRebuildRequest = (parameters: GraphRequestParameters): void => {
 const cleanupGraphCacheInBackground = (): void => {
   void cleanupExpiredGraphCache().catch((cacheError: unknown) => {
     console.warn("Failed to clean expired graph caches", cacheError);
-  });
-};
-
-const waitForNextPoll = (signal: AbortSignal): Promise<void> => {
-  return new Promise((resolve, reject) => {
-    const handleAbort = () => {
-      window.clearTimeout(timeoutId);
-      reject(new DOMException("Graph request aborted", "AbortError"));
-    };
-    const timeoutId = window.setTimeout(() => {
-      signal.removeEventListener("abort", handleAbort);
-      resolve();
-    }, GRAPH_POLL_INTERVAL_MS);
-    signal.addEventListener("abort", handleAbort, { once: true });
   });
 };
 
@@ -164,43 +163,22 @@ const buildGraph = async (
     formBody.set("end_snapshot_id", parameters.endSnapshotId);
   }
 
-  const submittedJob = await fetchFromApi(
-    "/graph-data",
-    graphJobSubmissionSchema,
-    { formBody, method: "POST", signal },
-  );
+  const graph = await collectJob({
+    path: "/graph-data",
+    formBody,
+    schema: graphJobPollResponseSchema,
+    signal,
+    onProgress: (stages) => {
+      queryClient.setQueryData(graphProgressQueryKey(parameters), stages);
+    },
+  });
 
-  while (!signal.aborted) {
-    const jobResult = await fetchFromApi(
-      `/graph-data/${encodeURIComponent(submittedJob.key)}`,
-      graphJobPollResponseSchema,
-      {
-        headers: {
-          "X-IceGraph-Job-Token": submittedJob["X-IceGraph-Job-Token"],
-        },
-        signal,
-      },
-    );
-
-    if ("nodes" in jobResult) {
-      queryClient.setQueryData(graphProgressQueryKey(parameters), null);
-      void writeGraphCache(parameters, jobResult).catch(
-        (cacheError: unknown) => {
-          console.warn("Failed to persist graph cache", cacheError);
-        },
-      );
-      clearGraphRebuildRequest(parameters);
-      return jobResult;
-    }
-
-    queryClient.setQueryData(
-      graphProgressQueryKey(parameters),
-      jobResult.stages ?? null,
-    );
-    await waitForNextPoll(signal);
-  }
-
-  throw new DOMException("Graph request aborted", "AbortError");
+  queryClient.setQueryData(graphProgressQueryKey(parameters), null);
+  void writeGraphCache(parameters, graph).catch((cacheError: unknown) => {
+    console.warn("Failed to persist graph cache", cacheError);
+  });
+  clearGraphRebuildRequest(parameters);
+  return graph;
 };
 
 const loadGraph = async (
@@ -237,15 +215,12 @@ const loadGraph = async (
   return buildGraph(parameters, queryClient, signal);
 };
 
-export const graphQueryOptions = (
-  parameters: GraphRequestParameters,
-  queryClient: QueryClient,
-) =>
+export const graphQueryOptions = (parameters: GraphRequestParameters) =>
   queryOptions({
     queryKey: graphQueryKey(parameters),
-    queryFn: async ({ signal }) => {
-      const graph = await loadGraph(parameters, queryClient, signal);
-      trimUnobservedResults(queryClient);
+    queryFn: async ({ client, signal }) => {
+      const graph = await loadGraph(parameters, client, signal);
+      trimUnobservedResults(client);
       return graph;
     },
     meta: LARGE_RESULT_META,

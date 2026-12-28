@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Outlet } from "@tanstack/react-router";
 import GraphCollectionChecklist from "../components/GraphCollectionChecklist";
 import PartitionAssistant from "../features/assistant/components/PartitionAssistant";
@@ -20,11 +20,8 @@ import { tableMetadataQueryOptions } from "../features/table/api/tableMetadataQu
 import { UI_BODY_MUTED_CLASS } from "../uiTypography";
 
 const PartitionLayout = () => {
-  const queryClient = useQueryClient();
   const { request, editFilter } = usePartitionRequest();
-  const partitionFilesQuery = useQuery(
-    partitionFilesQueryOptions(request, queryClient),
-  );
+  const partitionFilesQuery = useQuery(partitionFilesQueryOptions(request));
   const progressQuery = useQuery(partitionFilesProgressQueryOptions(request));
   const metadataQuery = useQuery(tableMetadataQueryOptions(request.tableName));
 

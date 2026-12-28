@@ -1,5 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { useSearch } from "@tanstack/react-router";
+import { readGraphRequest } from "../../table/api/graphQueries";
 import { useTableGraphData } from "../../table/tableGraphData";
 import { assistantStatusQueryOptions } from "../api/assistantApi";
 import { createGraphContextSource } from "../assistantContext";
@@ -13,16 +14,7 @@ const Assistant = () => {
 
   if (statusQuery.data?.enabled !== true) return null;
 
-  const parameters = {
-    tableName: typeof search.table === "string" ? search.table : "",
-    startSnapshotId:
-      typeof search.start_snapshot_id === "string"
-        ? search.start_snapshot_id
-        : "",
-    endSnapshotId:
-      typeof search.end_snapshot_id === "string" ? search.end_snapshot_id : "",
-  };
-
+  const parameters = readGraphRequest(search);
   const conversationKey = getConversationKey(parameters);
 
   return (

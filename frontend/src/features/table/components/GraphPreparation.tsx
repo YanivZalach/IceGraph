@@ -1,4 +1,4 @@
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Navigate } from "@tanstack/react-router";
 import {
   graphCacheIssueQueryOptions,
@@ -16,8 +16,7 @@ interface GraphPreparationProps {
 }
 
 const GraphPreparation = ({ parameters, onBack }: GraphPreparationProps) => {
-  const queryClient = useQueryClient();
-  const graphQuery = useQuery(graphQueryOptions(parameters, queryClient));
+  const graphQuery = useQuery(graphQueryOptions(parameters));
   const progressQuery = useQuery(graphProgressQueryOptions(parameters));
   const cacheIssueQuery = useQuery(graphCacheIssueQueryOptions(parameters));
   const stages = progressQuery.data ?? null;

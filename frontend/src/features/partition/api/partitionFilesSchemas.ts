@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { graphDataSchema } from "../../table/api/graphSchemas";
+import {
+  graphDataSchema,
+  graphProgressSchema,
+} from "../../table/api/graphSchemas";
 import { icebergIntegerSchema } from "../../table/api/metadataSchemas";
 
 const partitionFilterFieldSchema = z.object({
@@ -30,14 +33,7 @@ export const partitionFilesSchema = z.object({
 
 export const partitionFilesPollResponseSchema = z.union([
   partitionFilesSchema,
-  z.object({
-    key: z.string(),
-    status: z.literal("processing"),
-    stages: z
-      .record(z.string(), z.enum(["pending", "in_progress", "done"]))
-      .nullable()
-      .optional(),
-  }),
+  graphProgressSchema,
 ]);
 
 export const partitionFilesErrorBodySchema = z.object({
