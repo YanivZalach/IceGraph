@@ -1,7 +1,4 @@
-import {
-  buildFileTreeGraphIndex,
-  isDataFileNode,
-} from "../fileTree/model/graphIndex";
+import { isDataFileNode } from "../fileTree/model/graphIndex";
 import {
   createPartitionPageSearchMatcher,
   getPartitionMatchLabel,
@@ -10,13 +7,12 @@ import {
   type PartitionFileGroups,
 } from "../fileTree/model/partitionFileGroups";
 import { getSnapshotFileResult } from "../fileTree/model/snapshotLineage";
-import type { FileTreeContext } from "../fileTree/schemas";
-import type { DataFileNode } from "../fileTree/types";
+import type { DataFileNode, FileTreeGraphIndex } from "../fileTree/types";
 import type { PartitionFilesSummary } from "./api/partitionFilesSchemas";
 
 interface UsePartitionFileGroupsOptions {
   fileSearch: string;
-  fileTreeContext: FileTreeContext;
+  graphIndex: FileTreeGraphIndex;
   filters: PartitionFilesSummary["filters"];
   requestedGroupByFields: string[];
 }
@@ -30,14 +26,13 @@ interface PartitionFilesGroups extends PartitionFileGroups {
 
 export const usePartitionFileGroups = ({
   fileSearch,
-  fileTreeContext,
+  graphIndex,
   filters,
   requestedGroupByFields,
 }: UsePartitionFileGroupsOptions): PartitionFilesGroups => {
   // The compiler skips a hook that calls no hooks unless it opts in.
   "use memo";
-  const files = fileTreeContext.nodes.filter(isDataFileNode);
-  const graphIndex = buildFileTreeGraphIndex(fileTreeContext);
+  const files = graphIndex.nodes.filter(isDataFileNode);
   const errors = getSnapshotFileResult(
     graphIndex.snapshots[0],
     graphIndex,

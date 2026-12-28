@@ -28,7 +28,7 @@ const FileTreeSnapshotSelect = ({
         <option value="">No snapshots in loaded range</option>
       ) : null}
       {snapshots.map((snapshot, index) => {
-        const snapshotId = snapshot.details.snapshot_id ?? snapshot.id;
+        const snapshotId = snapshot.snapshotId ?? snapshot.id;
         return (
           <option key={snapshot.id} value={snapshotId}>
             {formatSnapshotVersion(snapshot, index === snapshots.length - 1)}

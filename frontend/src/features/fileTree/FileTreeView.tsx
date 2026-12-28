@@ -3,16 +3,18 @@ import { useViewInGraph } from "../../hooks/useViewInGraph";
 import FileTreeLayout from "./components/FileTreeLayout";
 import FileTreeViewSettings from "./components/FileTreeViewSettings";
 import NoBranchSnapshotsNotice from "./components/NoBranchSnapshotsNotice";
-import type { FileTreeContext } from "./schemas";
+import type { TableMetadata } from "../table/api/metadataSchemas";
 import { useFileGroups } from "./hooks/useFileGroups";
 import { useFileTreeState } from "./hooks/useFileTreeState";
 import { useSnapshotFiles } from "./hooks/useSnapshotFiles";
+import type { FileTreeGraphIndex } from "./types";
 
 interface FileTreeViewProps {
-  graphData: FileTreeContext;
+  graphIndex: FileTreeGraphIndex;
+  metadata: TableMetadata;
 }
 
-const FileTreeView = ({ graphData }: FileTreeViewProps) => {
+const FileTreeView = ({ graphIndex, metadata }: FileTreeViewProps) => {
   const { viewInGraph } = useViewInGraph();
 
   const pageState = useFileTreeState();
@@ -23,17 +25,17 @@ const FileTreeView = ({ graphData }: FileTreeViewProps) => {
     displayedSnapshots,
     errors,
     files,
-    graphIndex,
     selectedBranchName,
     warnings,
   } = useSnapshotFiles({
-    graphData,
+    graphIndex,
+    metadata,
     requestedBranchName: pageState.requestedBranchName,
     requestedSnapshotId: pageState.requestedSnapshotId,
     scope: pageState.scope,
   });
   const currentSnapshotId =
-    currentSnapshot?.details.snapshot_id ?? currentSnapshot?.id ?? "";
+    currentSnapshot?.snapshotId ?? currentSnapshot?.id ?? "";
   const {
     groupableFieldNames,
     groupByFields,

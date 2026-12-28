@@ -10,10 +10,8 @@ import PartitionStatisticsTable from "../../table/components/PartitionStatistics
 import PartitionValues, {
   type ManifestPartitionFilter,
 } from "../../table/components/PartitionValues";
-import {
-  readableMetricsSchema,
-  type GraphNodeDetails as Details,
-} from "../graphViewSchemas";
+import { readableMetricsSchema } from "../graphViewSchemas";
+import type { GraphNodeDetails as Details } from "../model/graphModel";
 
 const HIDDEN_DETAIL_KEYS = new Set([
   "type",

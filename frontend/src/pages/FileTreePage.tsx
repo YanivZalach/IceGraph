@@ -1,27 +1,27 @@
-import { useTableGraphData } from "../features/table/tableGraphData";
-import { buildGraphData } from "../utils/tableGraphData";
-import PanelIssueNotice from "../components/PanelIssueNotice";
 import FileTreeView from "../features/fileTree/FileTreeView";
-import { fileTreeContextSchema } from "../features/fileTree/schemas";
+import { buildFileTreeGraphIndex } from "../features/fileTree/model/graphIndex";
+import InvalidGraphDataNotice from "../features/table/components/InvalidGraphDataNotice";
+import { useTableGraphData } from "../features/table/tableGraphData";
+import { readTableGraphNodes } from "../features/table/tableGraphNodes";
 
 const FileTreePage = () => {
   const graphData = useTableGraphData();
-  const rawGraphData: unknown = buildGraphData(graphData);
-  const graphDataResult = fileTreeContextSchema.safeParse(rawGraphData);
-  if (!graphDataResult.success) {
-    const validationErrors = graphDataResult.error.issues.map(
-      ({ message, path }) => `${path.join(".") || "data"}: ${message}`,
-    );
+  const tableGraph = readTableGraphNodes(graphData.nodes);
+  if (!tableGraph.success) {
     return (
-      <div className="h-graph bg-canvas p-6">
-        <PanelIssueNotice type="error">
-          {["File tree data is invalid.", ...validationErrors]}
-        </PanelIssueNotice>
-      </div>
+      <InvalidGraphDataNotice
+        title="File tree data is invalid."
+        issues={tableGraph.issues}
+      />
     );
   }
 
-  return <FileTreeView graphData={graphDataResult.data} />;
+  return (
+    <FileTreeView
+      graphIndex={buildFileTreeGraphIndex(tableGraph.nodes)}
+      metadata={graphData.metadata}
+    />
+  );
 };
 
 export default FileTreePage;
