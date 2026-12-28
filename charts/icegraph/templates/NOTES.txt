@@ -1,0 +1,17 @@
+IceGraph is starting. Open it with:
+
+{{- if .Values.ingress.enabled }}
+{{- range .Values.ingress.hosts }}
+  http{{ if $.Values.ingress.tls }}s{{ end }}://{{ . }}
+{{- end }}
+{{- else }}
+  kubectl --namespace {{ .Release.Namespace }} port-forward service/{{ include "icegraph.fullname" . }} 5050:{{ .Values.service.port }}
+  http://localhost:5050
+{{- end }}
+
+IceGraph has no authentication: anyone who can reach it can read the table metadata.
+{{- if and (gt (int .Values.replicaCount) 1) .Values.ingress.enabled }}
+
+More than one replica is running behind an ingress. Turn on sticky sessions in the ingress controller, or graph
+requests can reach a pod that doesn't know the job. See the values-templates/addons directory of the chart.
+{{- end }}

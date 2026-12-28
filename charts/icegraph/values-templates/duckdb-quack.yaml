@@ -1,0 +1,8 @@
+# DuckDB 2.x server started with quack_serve. The catalogs and storage credentials live on the DuckDB server.
+env:
+  DUCKDB_REMOTE: quack:duckdb.duckdb.svc.cluster.local:9494
+  # Remove when the server uses TLS.
+  DUCKDB_DISABLE_SSL: true
+
+secretEnv:
+  DUCKDB_TOKEN: <token>

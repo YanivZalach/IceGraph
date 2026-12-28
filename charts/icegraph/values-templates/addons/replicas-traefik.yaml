@@ -1,0 +1,13 @@
+# Two replicas with sticky sessions behind Traefik, on top of a backend values file.
+# The stickiness uses a cookie, which icegraph-client doesn't keep. Point icegraph-client at the Service instead.
+replicaCount: 2
+
+service:
+  annotations:
+    traefik.ingress.kubernetes.io/service.sticky.cookie: "true"
+
+ingress:
+  enabled: true
+  className: traefik
+  hosts:
+    - icegraph.example.com

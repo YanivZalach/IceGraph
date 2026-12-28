@@ -24,6 +24,23 @@ jobs:
           args: format --check --diff
           src: icegraph-client
 
+  helm-chart:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - name: Lint and render the chart with every values template
+        run: |
+          set -euo pipefail
+          CHART=charts/icegraph
+          for VALUES in "$CHART"/values-templates/*.yaml; do
+            helm lint --strict "$CHART" -f "$VALUES"
+            helm template icegraph "$CHART" -f "$VALUES" > /dev/null
+          done
+          for ADDON in "$CHART"/values-templates/addons/*.yaml; do
+            helm lint --strict "$CHART" -f "$CHART/values-templates/spark-connect.yaml" -f "$ADDON"
+            helm template icegraph "$CHART" -f "$CHART/values-templates/spark-connect.yaml" -f "$ADDON" > /dev/null
+          done
+
   frontend:
     runs-on: ubuntu-latest
     defaults:

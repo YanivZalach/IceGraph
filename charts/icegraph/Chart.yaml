@@ -1,0 +1,17 @@
+apiVersion: v2
+name: icegraph
+description: Read-only Apache Iceberg metadata visualizer for Spark Connect, DuckDB (Quack) and PyIceberg
+type: application
+# The release workflow replaces both versions with the Git tag.
+version: 0.0.0
+appVersion: latest
+kubeVersion: ">=1.23.0-0"
+home: https://github.com/YanivZalach/IceGraph
+icon: https://raw.githubusercontent.com/YanivZalach/IceGraph/master/images/icegraph.png
+sources:
+  - https://github.com/YanivZalach/IceGraph
+keywords:
+  - iceberg
+  - spark
+  - duckdb
+  - pyiceberg

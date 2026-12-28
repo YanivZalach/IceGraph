@@ -1,0 +1,11 @@
+# Two replicas with sticky sessions behind ingress-nginx, on top of a backend values file.
+replicaCount: 2
+
+ingress:
+  enabled: true
+  className: nginx
+  annotations:
+    # The web app and icegraph-client both send this header. Cookies would not work for icegraph-client.
+    nginx.ingress.kubernetes.io/upstream-hash-by: "$http_x_icegraph_user_id"
+  hosts:
+    - icegraph.example.com
