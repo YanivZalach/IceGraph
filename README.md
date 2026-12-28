@@ -85,6 +85,7 @@ Each release publishes a Helm chart, with the same version, to `oci://ghcr.io/ya
 
 | Setup | Values template |
 | --- | --- |
+| Custom, any configuration | [`custom.yaml`](charts/icegraph/values-templates/custom.yaml) |
 | Spark Connect | [`spark-connect.yaml`](charts/icegraph/values-templates/spark-connect.yaml) |
 | DuckDB (Quack) | [`duckdb-quack.yaml`](charts/icegraph/values-templates/duckdb-quack.yaml) |
 | PyIceberg, REST catalog and S3 | [`pyiceberg-rest-s3.yaml`](charts/icegraph/values-templates/pyiceberg-rest-s3.yaml) |
@@ -100,7 +101,7 @@ kubectl port-forward service/icegraph 5050:5050
 - `env` takes the same environment variables as `docker run`. Put secrets in `secretEnv`, or keep them in your own Secret and name it in `existingSecret`.
 - The [add-ons](charts/icegraph/values-templates/addons) go on top of a setup with a second `-f`: the AI assistant, and several replicas behind ingress-nginx or Traefik.
 - IceGraph has no authentication and must be served at the root of a host, not under a path prefix.
-- All options are in [`values.yaml`](charts/icegraph/values.yaml).
+- All options, such as resources, replicas and ingress, are in [`values.yaml`](charts/icegraph/values.yaml). Get a copy to edit with `helm show values oci://ghcr.io/yanivzalach/charts/icegraph > values.yaml`.
 
 ### Deploying Multiple Pods
 
