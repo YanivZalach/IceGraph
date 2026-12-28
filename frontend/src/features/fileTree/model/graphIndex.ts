@@ -60,8 +60,19 @@ export const buildFileTreeGraphIndex = (
     adjacencyByNodeId[node.id] = connections;
   }
 
+  const hasUnreadableHistory = context.nodes.some(
+    (node) =>
+      node.type !== "metadata" &&
+      node.type !== "main_metadata" &&
+      ((node.details.errors?.length ?? 0) > 0 ||
+        (adjacencyByNodeId[node.id] ?? []).some(
+          (connection) => nodesById[connection.to] === undefined,
+        )),
+  );
+
   return {
     adjacencyByNodeId,
+    hasUnreadableHistory,
     nodesById,
     snapshots,
     snapshotsBySnapshotId,

@@ -101,7 +101,9 @@ const inspectSnapshotLineage = (
 
   while (
     parentSnapshotId != null &&
-    !visitedSnapshotIds.has(parentSnapshotId)
+    !visitedSnapshotIds.has(parentSnapshotId) &&
+    (graphIndex.hasUnreadableHistory ||
+      (scope === "commit" && nearestReadableParent === undefined))
   ) {
     visitedSnapshotIds.add(parentSnapshotId);
     const parentSnapshot = graphIndex.snapshotsBySnapshotId[parentSnapshotId];
