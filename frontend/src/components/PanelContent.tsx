@@ -4,6 +4,10 @@ import CopyIconButton from "./CopyIconButton";
 import PanelSubtitle from "./PanelSubtitle";
 import ByteSize from "../shared/components/ByteSize";
 import {
+  isByteFieldName,
+  stripByteUnitFromFieldName,
+} from "../shared/lib/formatBytes";
+import {
   UI_BODY_MUTED_ITALIC_CLASS,
   UI_FIELD_LABEL_CLASS,
   UI_FIELD_LABEL_WIDE_CLASS,
@@ -96,8 +100,10 @@ export const PanelDetailRow = ({
   value,
   relaxedCollapse = false,
   collapseLineCount = DEFAULT_COLLAPSE_LINES,
-  isByteSize = false,
+  isByteSize = typeof label === "string" && isByteFieldName(label),
 }: PanelDetailRowProps) => {
+  const displayLabel =
+    typeof label === "string" ? stripByteUnitFromFieldName(label) : label;
   const byteCount =
     isByteSize && (typeof value === "string" || typeof value === "number")
       ? value
@@ -123,7 +129,9 @@ export const PanelDetailRow = ({
   return (
     <div>
       <div className="flex items-center justify-between mb-1 gap-2">
-        <span className={`block ${PANEL_FIELD_LABEL_CLASS}`}>{label}</span>
+        <span className={`block ${PANEL_FIELD_LABEL_CLASS}`}>
+          {displayLabel}
+        </span>
         {isCollapsible && (
           <button
             type="button"
