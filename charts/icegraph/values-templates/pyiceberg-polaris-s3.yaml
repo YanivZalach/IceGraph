@@ -1,0 +1,13 @@
+# PyIceberg with Apache Polaris and S3. Polaris vends the storage credentials, so none are set here.
+env:
+  PYICEBERG_CATALOG_NAME: polaris
+  PYICEBERG_CATALOG__POLARIS__TYPE: rest
+  PYICEBERG_CATALOG__POLARIS__URI: https://polaris.example.com/api/catalog
+  PYICEBERG_CATALOG__POLARIS__OAUTH2_SERVER_URI: https://polaris.example.com/api/catalog/v1/oauth/tokens
+  # Name of the catalog in Polaris.
+  PYICEBERG_CATALOG__POLARIS__WAREHOUSE: my_catalog
+  PYICEBERG_CATALOG__POLARIS__SCOPE: PRINCIPAL_ROLE:ALL
+  PYICEBERG_CATALOG__POLARIS__S3__REGION: us-east-1
+
+secretEnv:
+  PYICEBERG_CATALOG__POLARIS__CREDENTIAL: <client-id>:<client-secret>

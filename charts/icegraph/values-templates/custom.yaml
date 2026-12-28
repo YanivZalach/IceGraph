@@ -1,0 +1,14 @@
+# Any setup. Keep exactly one backend and add any other setting.
+env:
+  SPARK_REMOTE: sc://<host>:15002
+  # DUCKDB_REMOTE: quack:<host>:9494
+  # PYICEBERG_CATALOG_NAME: <name>
+  # PYICEBERG_CATALOG__<NAME>__<PROPERTY>: <value>
+  # Any other setting from https://github.com/YanivZalach/IceGraph/blob/master/backend/env.py:
+  # MAX_SNAPSHOTS_TO_COMPUTE: 100
+
+# Sensitive settings, such as DUCKDB_TOKEN or AI_API_KEY.
+secretEnv: {}
+
+# Or an existing Secret whose keys are the variable names.
+existingSecret: ""

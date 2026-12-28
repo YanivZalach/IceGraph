@@ -1,0 +1,109 @@
+# Ready-to-copy values for each backend are in the values-templates directory.
+
+# IceGraph environment variables, by name. Set exactly one of SPARK_REMOTE, DUCKDB_REMOTE and PYICEBERG_CATALOG_NAME.
+# All settings and their defaults: https://github.com/YanivZalach/IceGraph/blob/master/backend/env.py
+# Quote numbers of 16 digits or more, because Helm rounds them.
+# To change the port, set APPLICATION_PORT here. The chart ignores it in existingSecret.
+env: {}
+
+# Sensitive environment variables, by name, such as DUCKDB_TOKEN or AI_API_KEY. Stored in a Secret the chart creates.
+# Quote values that look like numbers.
+secretEnv: {}
+
+# Name of an existing Secret whose keys are environment variable names. Restart the pods after changing it.
+existingSecret: ""
+
+# Extra entries for the container's env list, for example to read one key of an existing Secret with valueFrom.
+extraEnv: []
+
+# Graph jobs live in each pod's memory. With more than one replica, a client must keep reaching the same pod:
+# see service.sessionAffinity and the replicas add-ons in values-templates/addons.
+replicaCount: 1
+
+image:
+  repository: yanivzalach/icegraph
+  # Defaults to the chart's appVersion.
+  tag: ""
+  # Empty uses the Kubernetes default: Always for the latest tag, IfNotPresent for the others.
+  pullPolicy: ""
+
+imagePullSecrets: []
+nameOverride: ""
+fullnameOverride: ""
+
+service:
+  type: ClusterIP
+  port: 5050
+  annotations: {}
+  # Keeps a client on one pod. Many ingress controllers bypass it and need their own sticky sessions.
+  sessionAffinity: ClientIP
+
+# IceGraph has no authentication, so restrict who can reach the ingress.
+# It must be served at the root of a host. A path prefix is not supported.
+ingress:
+  enabled: false
+  className: ""
+  annotations: {}
+  hosts:
+    - icegraph.example.com
+  # - secretName: icegraph-tls
+  #   hosts:
+  #     - icegraph.example.com
+  tls: []
+
+# Prometheus Operator ServiceMonitor for /metrics.
+serviceMonitor:
+  enabled: false
+  labels: {}
+  interval: 30s
+
+serviceAccount:
+  create: true
+  # Defaults to the release's full name when created, and to "default" otherwise.
+  name: ""
+  annotations: {}
+
+podAnnotations: {}
+podLabels: {}
+
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop:
+      - ALL
+
+resources: {}
+
+# The probes never contact the Iceberg backend, so an outage there doesn't restart the pods.
+startupProbe:
+  tcpSocket:
+    port: http
+  periodSeconds: 2
+  failureThreshold: 60
+
+livenessProbe:
+  tcpSocket:
+    port: http
+
+readinessProbe:
+  httpGet:
+    path: /
+    port: http
+  timeoutSeconds: 5
+
+# Must be longer than MAX_GRACEFUL_SHUTDOWN_TIME_SECONDS (10 by default).
+terminationGracePeriodSeconds: 30
+
+# For example a .pyiceberg.yaml file or a CA certificate.
+extraVolumes: []
+extraVolumeMounts: []
+
+nodeSelector: {}
+tolerations: []
+affinity: {}

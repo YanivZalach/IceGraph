@@ -1,0 +1,30 @@
+name: Publish Helm chart
+
+on:
+  workflow_call:
+
+jobs:
+  publish:
+    name: Push Helm chart to GHCR
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Check out the repo
+        uses: actions/checkout@v7
+
+      - name: Log in to GHCR
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: printf '%s' "$GH_TOKEN" | helm registry login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+
+      # GHCR creates the package as private on the first push. Make it public once in its package settings.
+      - name: Package and push the chart
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          VERSION="${TAG#v}"
+          helm package charts/icegraph --version "$VERSION" --app-version "$TAG" --destination build
+          helm push "build/icegraph-$VERSION.tgz" oci://ghcr.io/yanivzalach/charts

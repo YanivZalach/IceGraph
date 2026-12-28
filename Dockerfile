@@ -26,7 +26,10 @@ WORKDIR /app
 
 COPY --from=builder /app/.venv /app/.venv
 ENV PATH="/app/.venv/bin:$PATH"
-RUN python -c "import duckdb; duckdb.connect().install_extension('quack')"
+ENV HOME=/home/icegraph
+RUN useradd --uid 10001 --user-group --create-home icegraph && chmod 755 /home/icegraph
+USER 10001:10001
+RUN python -c "import duckdb; connection = duckdb.connect(); connection.install_extension('quack'); connection.install_extension('httpfs')"
 
 COPY backend ./backend
 COPY images ./images
@@ -37,5 +40,8 @@ ENV PRODUCTION_MODE=true
 EXPOSE 5050
 
 COPY --from=frontend-builder /dist ./backend/static
+
+# Python as PID 1 ignores SIGTERM. SIGINT runs the graceful shutdown.
+STOPSIGNAL SIGINT
 
 CMD ["python", "backend/main.py"]

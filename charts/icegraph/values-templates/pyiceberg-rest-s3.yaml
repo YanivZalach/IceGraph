@@ -1,0 +1,12 @@
+# PyIceberg with an Iceberg REST catalog and S3 or S3-compatible storage.
+env:
+  PYICEBERG_CATALOG_NAME: prod
+  PYICEBERG_CATALOG__PROD__TYPE: rest
+  PYICEBERG_CATALOG__PROD__URI: https://rest-catalog.example.com
+  PYICEBERG_CATALOG__PROD__S3__REGION: us-east-1
+  # Only for S3-compatible storage such as MinIO:
+  # PYICEBERG_CATALOG__PROD__S3__ENDPOINT: http://minio.minio.svc.cluster.local:9000
+
+secretEnv:
+  PYICEBERG_CATALOG__PROD__S3__ACCESS_KEY_ID: <access-key>
+  PYICEBERG_CATALOG__PROD__S3__SECRET_ACCESS_KEY: <secret-key>

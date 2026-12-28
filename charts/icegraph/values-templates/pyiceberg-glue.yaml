@@ -1,0 +1,10 @@
+# PyIceberg with AWS Glue and S3 on EKS. The IAM role gives read-only access to both, so no keys are set here.
+env:
+  PYICEBERG_CATALOG_NAME: glue
+  PYICEBERG_CATALOG__GLUE__TYPE: glue
+  PYICEBERG_CATALOG__GLUE__GLUE__REGION: us-east-1
+  PYICEBERG_CATALOG__GLUE__S3__REGION: us-east-1
+
+serviceAccount:
+  annotations:
+    eks.amazonaws.com/role-arn: arn:aws:iam::<account-id>:role/<read-only-role>

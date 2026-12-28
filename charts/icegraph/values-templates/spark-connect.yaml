@@ -1,0 +1,3 @@
+# Spark Connect. The catalogs and storage credentials live on the Spark server.
+env:
+  SPARK_REMOTE: sc://spark-connect.spark.svc.cluster.local:15002

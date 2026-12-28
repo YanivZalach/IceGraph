@@ -77,6 +77,32 @@ Then run with the same command:
 docker run -e SPARK_REMOTE=sc://<spark-connect-ip>:15002 -p 5050:5050 icegraph
 ```
 
+The image runs as a non-root user (UID 10001) with `/home/icegraph` as its home directory. Files you mount, such as `/home/icegraph/.pyiceberg.yaml`, must be readable by that user. If you build your own image on top of it, switch to `USER root` to install system packages, then back to `USER 10001:10001`.
+
+### Kubernetes (Helm)
+
+Each release publishes a Helm chart, with the same version, to `oci://ghcr.io/yanivzalach/charts/icegraph`. Copy the [values template](charts/icegraph/values-templates) of your setup, fill it in, and install:
+
+| Setup | Values template |
+| --- | --- |
+| Custom, any configuration | [`custom.yaml`](charts/icegraph/values-templates/custom.yaml) |
+| Spark Connect | [`spark-connect.yaml`](charts/icegraph/values-templates/spark-connect.yaml) |
+| DuckDB (Quack) | [`duckdb-quack.yaml`](charts/icegraph/values-templates/duckdb-quack.yaml) |
+| PyIceberg, REST catalog and S3 | [`pyiceberg-rest-s3.yaml`](charts/icegraph/values-templates/pyiceberg-rest-s3.yaml) |
+| PyIceberg, Polaris and S3 | [`pyiceberg-polaris-s3.yaml`](charts/icegraph/values-templates/pyiceberg-polaris-s3.yaml) |
+| PyIceberg, AWS Glue and S3 | [`pyiceberg-glue.yaml`](charts/icegraph/values-templates/pyiceberg-glue.yaml) |
+| PyIceberg, Hive Metastore and S3 | [`pyiceberg-hive-s3.yaml`](charts/icegraph/values-templates/pyiceberg-hive-s3.yaml) |
+
+```bash
+helm install icegraph oci://ghcr.io/yanivzalach/charts/icegraph -f spark-connect.yaml
+kubectl port-forward service/icegraph 5050:5050
+```
+
+- `env` takes the same environment variables as `docker run`. Put secrets in `secretEnv`, or keep them in your own Secret and name it in `existingSecret`.
+- The [add-ons](charts/icegraph/values-templates/addons) go on top of a setup with a second `-f`: the AI assistant, and several replicas behind ingress-nginx or Traefik.
+- IceGraph has no authentication and must be served at the root of a host, not under a path prefix.
+- All options, such as resources, replicas and ingress, are in [`values.yaml`](charts/icegraph/values.yaml). Get a copy to edit with `helm show values oci://ghcr.io/yanivzalach/charts/icegraph > values.yaml`.
+
 ### Deploying Multiple Pods
 
 Graph jobs are tracked in each pod's memory, so if you run more than one replica, your load balancer/ingress must route all requests from a given client to the same pod (session affinity / sticky sessions) for the duration of a job, otherwise the polling requests can land on a pod that never received it.

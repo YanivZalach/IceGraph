@@ -1,0 +1,8 @@
+# AI assistant, on top of a backend values file.
+env:
+  AI_API_BASE_URL: https://api.openai.com/v1
+  AI_MODEL: <model>
+  AI_VERIFY_SSL: true
+
+secretEnv:
+  AI_API_KEY: <key>
