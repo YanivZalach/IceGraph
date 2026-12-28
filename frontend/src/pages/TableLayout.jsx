@@ -1,4 +1,3 @@
-import JSONbig from "json-bigint";
 import { Suspense, useEffect } from "react";
 import { useHotkey } from "@tanstack/react-hotkeys";
 import { Outlet, useNavigate, useSearch } from "@tanstack/react-router";
@@ -102,7 +101,7 @@ export default function TableLayout() {
   if (error) {
     let errorDisplay;
     try {
-      const parsed = JSONbig({ storeAsString: true }).parse(error);
+      const parsed = JSON.parse(error);
       errorDisplay = (
         <div className="text-left mt-4 text-xs font-mono space-y-1">
           {Object.entries(parsed).map(([key, val]) => (

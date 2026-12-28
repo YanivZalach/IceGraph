@@ -1,4 +1,3 @@
-import JSONbig from "json-bigint";
 import MetadataJson from "./MetadataJson";
 import CopyIconButton from "../../../components/CopyIconButton";
 import {
@@ -9,7 +8,6 @@ import {
 interface MetadataPropertiesProps {
   properties: Record<string, unknown> | undefined;
 }
-const jsonParser = JSONbig({ storeAsString: true });
 
 const prettyPrintJsonTokens = (value: string): string => {
   let output = "";
@@ -59,7 +57,7 @@ const formattedJson = (value: unknown): string | null => {
     return JSON.stringify(value, null, 2);
   if (typeof value !== "string" || !/^\s*(?:\[|\{)/.test(value)) return null;
   try {
-    const parsed: unknown = jsonParser.parse(value);
+    const parsed: unknown = JSON.parse(value);
     return typeof parsed === "object" && parsed !== null
       ? prettyPrintJsonTokens(value)
       : null;
