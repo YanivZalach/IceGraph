@@ -9,7 +9,6 @@ import {
 import { PanelSectionTitle } from "./PanelContent";
 
 interface ReadableMetricsSummaryProps {
-  hasRawSizes?: boolean;
   readableMetrics: ReadableMetrics;
   sizeScope: "file" | "files";
   totalFileSizeBytes: bigint | null;
@@ -36,7 +35,6 @@ const StatisticCard = ({ detail, label, value }: StatisticCardProps) => (
 );
 
 const ReadableMetricsSummary = ({
-  hasRawSizes = false,
   readableMetrics,
   sizeScope,
   totalFileSizeBytes,
@@ -52,13 +50,10 @@ const ReadableMetricsSummary = ({
     totalFileSizeBytes ?? undefined,
     true,
   );
-  const unitLabel = hasRawSizes ? " (bytes)" : "";
-  const renderSize = (byteCount: bigint): ReactNode =>
-    hasRawSizes ? byteCount.toString() : <ByteSize byteCount={byteCount} />;
   const cards: StatisticCardProps[] = [
     {
-      label: `Data size in ${sizeScope}${unitLabel}`,
-      value: renderSize(summary.totalMeasuredColumnSizeBytes),
+      label: `Data size in ${sizeScope}`,
+      value: <ByteSize byteCount={summary.totalMeasuredColumnSizeBytes} />,
     },
   ];
 
@@ -69,8 +64,8 @@ const ReadableMetricsSummary = ({
         : {
             detail: `${formatMetricPercentage(metadataSizePercentage)} of total size`,
           }),
-      label: `Metadata size in ${sizeScope}${unitLabel}`,
-      value: renderSize(metadataSizeBytes),
+      label: `Metadata size in ${sizeScope}`,
+      value: <ByteSize byteCount={metadataSizeBytes} />,
     });
   }
 

@@ -4,7 +4,6 @@ import StatisticsTable from "../shared/components/StatisticsTable";
 import { getReadableMetricsColumns } from "./readableMetricsTableColumns";
 
 interface DataFileReadableMetricsTableProps {
-  hasRawSizes?: boolean;
   readableMetrics: ReadableMetrics;
   sizeScope: "file" | "files";
   title?: string;
@@ -12,7 +11,6 @@ interface DataFileReadableMetricsTableProps {
 }
 
 const DataFileReadableMetricsTable = ({
-  hasRawSizes = false,
   readableMetrics,
   sizeScope,
   title = "Readable Metrics",
@@ -21,7 +19,7 @@ const DataFileReadableMetricsTable = ({
   const rows = buildReadableMetricRows(readableMetrics, totalFileSizeBytes);
   return (
     <StatisticsTable
-      columns={getReadableMetricsColumns(sizeScope, hasRawSizes)}
+      columns={getReadableMetricsColumns(sizeScope)}
       getRowId={(row) => row.columnName}
       rowHeaderColumnId="columnName"
       rows={rows}
