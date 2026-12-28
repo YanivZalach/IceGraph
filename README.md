@@ -77,7 +77,7 @@ Then run with the same command:
 docker run -e SPARK_REMOTE=sc://<spark-connect-ip>:15002 -p 5050:5050 icegraph
 ```
 
-The image runs as a non-root user (UID 10001) with `/home/icegraph` as its home directory. Files you mount, such as `/home/icegraph/.pyiceberg.yaml`, must be readable by that user.
+The image runs as a non-root user (UID 10001) with `/home/icegraph` as its home directory. Files you mount, such as `/home/icegraph/.pyiceberg.yaml`, must be readable by that user. If you build your own image on top of it, switch to `USER root` to install system packages, then back to `USER 10001:10001`.
 
 ### Kubernetes (Helm)
 
