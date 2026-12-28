@@ -80,7 +80,7 @@ const AssistantChat = ({
   }, []);
   const AssistantPanel = loadedAssistantPanel ?? LazyAssistantPanel;
   const contextOptions = contextSource.options;
-  const context = contextSource.buildContext(selectedOptionIds);
+  const context = isOpen ? contextSource.buildContext(selectedOptionIds) : "";
 
   const handleToggleOption = (optionId: string): void => {
     setSelectedOptionIds((currentOptionIds) =>
