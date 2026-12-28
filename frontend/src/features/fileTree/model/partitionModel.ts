@@ -95,10 +95,7 @@ export const getLatestFileTimestamp = (files: DataFileNode[]): string | null =>
   files.reduce<string | null>((latestTimestamp, file) => {
     const timestamp = file.details.earliest_appearing_snapshot_timestamp;
     if (timestamp == null) return latestTimestamp;
-    if (
-      latestTimestamp === null ||
-      timestamp.localeCompare(latestTimestamp) > 0
-    )
+    if (latestTimestamp === null || timestamp > latestTimestamp)
       return timestamp;
     return latestTimestamp;
   }, null);

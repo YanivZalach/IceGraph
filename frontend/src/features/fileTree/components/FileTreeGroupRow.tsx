@@ -1,5 +1,6 @@
 import type { KeyboardEvent } from "react";
 import { cn } from "../../../shared/lib/cn";
+import { localizeTimestamp } from "../../../shared/lib/localizeTimestamps";
 import type { FileTreeRow } from "../model/fileTreeRows";
 import {
   getAllPartitionPathNodeIds,
@@ -47,7 +48,7 @@ const FileTreeGroupRow = ({
     files.length > 0 && files.every((file) => checkedFileIds.has(file.id));
   const isSomeChecked =
     !isAllChecked && files.some((file) => checkedFileIds.has(file.id));
-  const latestTimestamp = getLatestFileTimestamp(files);
+  const latestTimestamp = localizeTimestamp(getLatestFileTimestamp(files));
   const handleInspect = () => {
     if (row.kind === "partition") onInspectPartition(row.partition);
     else onInspectPartitionPathNode(row.partitionPathNode);

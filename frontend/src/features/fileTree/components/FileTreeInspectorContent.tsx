@@ -10,6 +10,7 @@ import {
   stripByteUnitFromFieldName,
 } from "../../../shared/lib/formatBytes";
 import { isEmptyValue } from "../../../shared/lib/isEmptyValue";
+import { localizeTimestampFields } from "../../../shared/lib/localizeTimestamps";
 import { parseSignedInteger } from "../../../shared/components/statisticsTableBase";
 import { calculateFileStatistics } from "../model/partitionModel";
 import PartitionValues from "../../table/components/PartitionValues";
@@ -99,7 +100,7 @@ const FileTreeInspectorContent = ({
   const fileDetailRows =
     file === null
       ? []
-      : Object.entries(file.details).filter(
+      : Object.entries(localizeTimestampFields(file.details)).filter(
           ([key, value]) => !FILE_SUMMARY_KEYS.has(key) && !isEmptyValue(value),
         );
 

@@ -1,3 +1,4 @@
+import { localizeTimestamp } from "../../../shared/lib/localizeTimestamps";
 import type { FileTreeContext } from "../schemas";
 import type { Branch, FileTreeGraphIndex, SnapshotNode } from "../types";
 import { getTimestampSortValue } from "./graphIndex";
@@ -117,7 +118,7 @@ export const formatSnapshotVersion = (
   const timestamp = snapshot.details.timestamp;
   const timestampLabel =
     typeof timestamp === "string" || typeof timestamp === "number"
-      ? String(timestamp)
+      ? String(localizeTimestamp(timestamp))
       : "Unknown time";
   return `ID ${snapshotId} · ${operation} · ${timestampLabel}${isLatest ? " · latest" : ""}`;
 };
