@@ -7,7 +7,7 @@ interface DataFileReadableMetricsTableProps {
   readableMetrics: ReadableMetrics;
   sizeScope: "file" | "files";
   title?: string;
-  totalFileSizeBytes: number | null;
+  totalFileSizeBytes: bigint | null;
 }
 
 const DataFileReadableMetricsTable = ({

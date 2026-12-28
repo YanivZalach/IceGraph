@@ -1,12 +1,11 @@
 import type { SnapshotSummary } from "../../api/nodeSchemas";
-import { parseBackendSizeToBytes } from "../format/backendSize";
-import { humanizeValue } from "../format/humanizeSummary";
 import type { SummaryEntry } from "./groupSnapshotSummary";
 
 export type ChangeSide = "added" | "removed";
 
 export interface ChangeCountCell {
-  text: string;
+  value: string;
+  sign: string;
   emphasis: ChangeSide | null;
 }
 
@@ -18,7 +17,7 @@ export interface ChangeCountRow {
 
 export interface ChangeValueRow {
   label: string;
-  text: string | null;
+  value: string | null;
   isEmphasized: boolean;
 }
 
@@ -31,8 +30,7 @@ const SIGN_BY_SIDE: Record<ChangeSide, string> = { added: "+", removed: "−" };
 
 const ALL_ZEROS_PATTERN = /^0+$/;
 
-const isZeroValue = (value: string): boolean =>
-  ALL_ZEROS_PATTERN.test(value) || parseBackendSizeToBytes(value) === 0;
+const isZeroValue = (value: string): boolean => ALL_ZEROS_PATTERN.test(value);
 
 const sideOfKey = (key: string): ChangeSide | null => {
   if (key.startsWith("added-")) {
@@ -51,15 +49,14 @@ const countCell = (
   if (value === null) {
     return null;
   }
-  const text = humanizeValue(value, false);
   return isZeroValue(value)
-    ? { text, emphasis: null }
-    : { text: `${SIGN_BY_SIDE[side]}${text}`, emphasis: side };
+    ? { value, sign: "", emphasis: null }
+    : { value, sign: SIGN_BY_SIDE[side], emphasis: side };
 };
 
 const changeValueRow = ([label, value]: SummaryEntry): ChangeValueRow => ({
   label,
-  text: value === "" ? null : humanizeValue(value, false),
+  value: value === "" ? null : value,
   isEmphasized: value !== "" && !isZeroValue(value),
 });
 

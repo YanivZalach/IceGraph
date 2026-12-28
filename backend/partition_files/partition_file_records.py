@@ -4,6 +4,7 @@ from decimal import Decimal
 from typing import Optional
 
 from backends.ports.partition_files_port import PartitionEntryRow
+from base_classes.utils import format_byte_count
 from collectors.collect_data_files import CollectDataFiles, DataFileRecord, HiddenDataFileMetadata
 from collectors.utils import format_partition
 from iceberg_ports.readable_metrics import RawFileMetrics, ReadableMetricsConverter
@@ -59,7 +60,7 @@ class PartitionFileRecordBuilder:
             first_row_id_by_snapshot=None,
             referenced_data_file=entry["referenced_data_file"],
             content_offset=entry["content_offset"],
-            content_size_in_bytes=entry["content_size_in_bytes"],
+            content_size_in_bytes=format_byte_count(entry["content_size_in_bytes"]),
             partition=self._format_partition(entry),
             earliest_appearing_snapshot_id=added_snapshot_id,
             earliest_appearing_snapshot_timestamp=self._metadata.snapshot_timestamps.get(added_snapshot_id),

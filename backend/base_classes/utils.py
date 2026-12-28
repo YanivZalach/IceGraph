@@ -72,6 +72,10 @@ def collect_graph_metadata_file(table_name: str, end_snapshot_id: int | None) ->
     return selected_file
 
 
+def format_byte_count(byte_count: int | float | None) -> str | None:
+    return None if byte_count is None else str(byte_count)
+
+
 def format_snapshot_summary(summary: dict[str, str]) -> dict[str, str]:
     formatted = {}
     for key, value in summary.items():

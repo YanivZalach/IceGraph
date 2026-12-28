@@ -1,4 +1,5 @@
-import { formatBytesAsMebibytes } from "../shared/lib/formatBytes";
+import type { ReactNode } from "react";
+import ByteSize from "../shared/components/ByteSize";
 import type { ReadableMetrics } from "../utils/readableMetrics";
 import {
   createMetricRatio,
@@ -10,13 +11,13 @@ import { PanelSectionTitle } from "./PanelContent";
 interface ReadableMetricsSummaryProps {
   readableMetrics: ReadableMetrics;
   sizeScope: "file" | "files";
-  totalFileSizeBytes: number | null;
+  totalFileSizeBytes: bigint | null;
 }
 
 interface StatisticCardProps {
   detail?: string;
   label: string;
-  value: string;
+  value: ReactNode;
 }
 
 const StatisticCard = ({ detail, label, value }: StatisticCardProps) => (
@@ -39,28 +40,20 @@ const ReadableMetricsSummary = ({
   totalFileSizeBytes,
 }: ReadableMetricsSummaryProps) => {
   const summary = summarizeReadableMetrics(readableMetrics);
-  const totalFileSizeBigInt =
-    totalFileSizeBytes !== null &&
-    Number.isSafeInteger(totalFileSizeBytes) &&
-    totalFileSizeBytes >= 0
-      ? BigInt(totalFileSizeBytes)
-      : null;
   const metadataSizeBytes =
-    totalFileSizeBigInt !== null &&
-    summary.totalMeasuredColumnSizeBytes <= totalFileSizeBigInt
-      ? totalFileSizeBigInt - summary.totalMeasuredColumnSizeBytes
+    totalFileSizeBytes !== null &&
+    summary.totalMeasuredColumnSizeBytes <= totalFileSizeBytes
+      ? totalFileSizeBytes - summary.totalMeasuredColumnSizeBytes
       : null;
   const metadataSizePercentage = createMetricRatio(
     metadataSizeBytes ?? undefined,
-    totalFileSizeBigInt ?? undefined,
+    totalFileSizeBytes ?? undefined,
     true,
   );
   const cards: StatisticCardProps[] = [
     {
       label: `Data size in ${sizeScope}`,
-      value: formatBytesAsMebibytes(
-        summary.totalMeasuredColumnSizeBytes.toString(),
-      ),
+      value: <ByteSize byteCount={summary.totalMeasuredColumnSizeBytes} />,
     },
   ];
 
@@ -72,7 +65,7 @@ const ReadableMetricsSummary = ({
             detail: `${formatMetricPercentage(metadataSizePercentage)} of total size`,
           }),
       label: `Metadata size in ${sizeScope}`,
-      value: formatBytesAsMebibytes(metadataSizeBytes.toString()),
+      value: <ByteSize byteCount={metadataSizeBytes} />,
     });
   }
 

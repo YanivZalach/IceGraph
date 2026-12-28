@@ -8,6 +8,7 @@ from arrow import Arrow
 from base_classes.base_file import BaseFile
 from collectors.collect_snapshots import SnapshotRecord
 from collectors.collector import Collector, FilesCollection
+from collectors.utils import format_statistics_entry_sizes
 from constants import METADATA_FILES_CUTOFF_WARNING, FileType, MAIN_BRANCH_ICEBERG_TABLE_NAME
 from env import Env
 from icegraph_logger import logger
@@ -157,7 +158,7 @@ class CollectMetadata(Collector):
 
     @staticmethod
     def _parse_pointed_statistics(entries: Optional[List[dict]]) -> List[dict]:
-        pointed_statistics = [entry for entry in entries or [] if entry["statistics-path"] is not None]
+        pointed_statistics = [format_statistics_entry_sizes(entry) for entry in entries or [] if entry["statistics-path"] is not None]
         return sorted(pointed_statistics, key=lambda entry: entry["statistics-path"])
 
     def _parse_metadata_row(self, row: dict, snap_id_to_path: dict) -> MetadataFileRecord:

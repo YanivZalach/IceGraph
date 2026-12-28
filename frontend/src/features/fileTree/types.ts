@@ -14,7 +14,7 @@ export interface SnapshotNode extends GraphNode {
 }
 
 export interface FileStatistics {
-  averageSizeBytes: number;
+  averageSizeBytes: bigint | number;
   dataFileCount: number;
   dataRowCount: bigint | null;
   deletionVectorCount: number;
@@ -23,11 +23,11 @@ export interface FileStatistics {
   equalityDeleteRecordCount: bigint | null;
   fileCount: number;
   hasCompleteFileSizes: boolean;
-  largestSizeBytes: number;
+  largestSizeBytes: bigint;
   positionDeleteFileCount: number;
   positionDeleteRecordCount: bigint | null;
-  smallestSizeBytes: number;
-  totalSizeBytes: number;
+  smallestSizeBytes: bigint;
+  totalSizeBytes: bigint;
 }
 
 export interface PartitionPathNode {

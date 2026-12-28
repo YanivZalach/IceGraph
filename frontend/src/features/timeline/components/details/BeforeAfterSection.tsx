@@ -1,9 +1,10 @@
 import { cn } from "../../../../shared/lib/cn";
 import { UI_FIELD_LABEL_CLASS } from "../../../../uiTypography";
 import type { BeforeAfterRow } from "../../lib/details/summaryTables";
-import { humanizeLabel, humanizeValue } from "../../lib/format/humanizeSummary";
+import { humanizeLabel } from "../../lib/format/humanizeSummary";
 import { SNAPSHOT_UNAVAILABLE } from "../../lib/format/snapshotUnavailable";
 import { SECTION_TITLE_CLASS } from "./sectionTitleClass";
+import SummaryValue from "./SummaryValue";
 
 interface BeforeAfterSectionProps {
   title: string;
@@ -60,7 +61,11 @@ const BeforeAfterSection = ({ title, rows }: BeforeAfterSectionProps) => {
                   {humanizeLabel(row.metric)}
                 </td>
                 <td className={cn(CELL_CLASS, "text-slate-400")}>
-                  {row.before === null ? "—" : humanizeValue(row.before, false)}
+                  {row.before === null ? (
+                    "—"
+                  ) : (
+                    <SummaryValue label={row.metric} value={row.before} />
+                  )}
                 </td>
                 <td
                   className={cn(
@@ -70,7 +75,7 @@ const BeforeAfterSection = ({ title, rows }: BeforeAfterSectionProps) => {
                       : "text-slate-400",
                   )}
                 >
-                  {humanizeValue(row.after, false)}
+                  <SummaryValue label={row.metric} value={row.after} />
                 </td>
               </tr>
             );

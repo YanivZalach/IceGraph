@@ -6,7 +6,7 @@ from backends.backend_provider import get_backend
 from backends.ports.metadata_port import TableMetadataRead
 from base_classes.utils import collect_graph_metadata_file, format_snapshot_summary, timed
 from collectors.collect_partition_statistics import CollectPartitionStatistics, PartitionStatisticsFileRecord
-from collectors.utils import normalize_legacy_v1_metadata_dict
+from collectors.utils import format_statistics_entry_sizes, normalize_legacy_v1_metadata_dict
 from constants import SUPPORTED_FORMAT_VERSIONS, UNSUPPORTED_FORMAT_VERSION_WARNING
 from graph_normalizer.utils import to_json_safe
 
@@ -27,6 +27,7 @@ def collect_format_version_warnings(metadata: dict[str, Any]) -> dict[str, list[
 
 
 STRING_METADATA_FIELDS = {"location", "table-uuid"}
+STATISTICS_METADATA_FIELDS = ("statistics", "partition-statistics")
 
 
 @dataclass
@@ -54,6 +55,9 @@ class TableMetadataCollector:
         metadata = {key: self._parse_metadata_value(key, value) for key, value in metadata_row.metadata.items()}
         normalize_legacy_v1_metadata_dict(metadata)
         metadata.setdefault("schemas", [])
+        for key in STATISTICS_METADATA_FIELDS:
+            if metadata.get(key):
+                metadata[key] = [format_statistics_entry_sizes(entry) for entry in metadata[key]]
         metadata["current-snapshot"] = json.loads(metadata_row.current_snapshot) if metadata_row.current_snapshot else None
         self._format_current_snapshot_summary(metadata["current-snapshot"])
         self._collect_current_partition_statistics(metadata, metadata_path, partition_statistics_files or [])

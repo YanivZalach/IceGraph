@@ -9,7 +9,7 @@ from collectors.row_lineage import RowIdAssignment, build_row_id_fields
 from constants import DATA_FILES_CUTOFF_UNKNOWN_WARNING, DATA_FILES_CUTOFF_WARNING, FileType
 from env import Env
 from collectors.utils import format_partition
-from base_classes.utils import timed
+from base_classes.utils import format_byte_count, timed
 from iceberg_ports.readable_metrics import RawFileMetrics
 
 
@@ -28,7 +28,7 @@ class DataFileRecord(BaseFile):
     first_row_id_by_snapshot: Optional[Dict[str, int]]
     referenced_data_file: Optional[str]
     content_offset: Optional[int]
-    content_size_in_bytes: Optional[int]
+    content_size_in_bytes: Optional[str]
     partition: List[Dict[str, Any]]
     earliest_appearing_snapshot_id: int
     earliest_appearing_snapshot_timestamp: Optional[str]
@@ -108,7 +108,7 @@ class CollectDataFiles(Collector):
             first_row_id_by_snapshot=row_id_fields.first_row_id_by_snapshot,
             referenced_data_file=data_file_dict["referenced_data_file"],
             content_offset=data_file_dict["content_offset"],
-            content_size_in_bytes=data_file_dict["content_size_in_bytes"],
+            content_size_in_bytes=format_byte_count(data_file_dict["content_size_in_bytes"]),
             partition=format_partition(data_file_dict["partition"]),
             earliest_appearing_snapshot_id=data_file_dict["earliest_snapshot_id"],
             earliest_appearing_snapshot_timestamp=data_file_dict["earliest_snapshot_timestamp"],

@@ -2,6 +2,8 @@ from contextlib import suppress
 
 import arrow
 
+from base_classes.utils import format_byte_count
+
 
 def format_partition(partition_dict: dict) -> list[dict]:
     partition = []
@@ -17,6 +19,10 @@ def format_partition(partition_dict: dict) -> list[dict]:
         partition.append({"name": key, "value": value, "formatted_value": formatted_value})
 
     return partition
+
+
+def format_statistics_entry_sizes(entry: dict) -> dict:
+    return {key: format_byte_count(value) if key.endswith("-in-bytes") else value for key, value in entry.items()}
 
 
 def normalize_legacy_v1_metadata_dict(metadata: dict) -> None:

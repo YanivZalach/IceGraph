@@ -42,7 +42,7 @@ const DATE_FIELD_TYPES = new Set([
   "timestamptz_ns",
 ]);
 
-const parseMetricInteger = (value: unknown): bigint | undefined => {
+export const parseMetricInteger = (value: unknown): bigint | undefined => {
   if (typeof value === "bigint" && value >= 0n) return value;
   if (typeof value === "number" && Number.isSafeInteger(value) && value >= 0) {
     return BigInt(value);
@@ -52,15 +52,6 @@ const parseMetricInteger = (value: unknown): bigint | undefined => {
   }
   return undefined;
 };
-
-const parseTotalFileSize = (
-  totalFileSizeBytes: number | null,
-): bigint | undefined =>
-  totalFileSizeBytes !== null &&
-  Number.isSafeInteger(totalFileSizeBytes) &&
-  totalFileSizeBytes >= 0
-    ? BigInt(totalFileSizeBytes)
-    : undefined;
 
 export const createMetricRatio = (
   numerator: bigint | undefined,
@@ -80,10 +71,8 @@ export const createMetricRatio = (
 
 export const buildReadableMetricRows = (
   readableMetrics: ReadableMetrics,
-  totalFileSizeBytes: number | null,
+  totalFileSizeBytes: bigint | null,
 ): ReadableMetricTableRow[] => {
-  const totalFileSize = parseTotalFileSize(totalFileSizeBytes);
-
   return Object.entries(readableMetrics).map(([columnName, metrics]) => {
     const columnSizeBytes = parseMetricInteger(metrics.column_size_in_bytes);
     const valueCount = parseMetricInteger(metrics.value_count);
@@ -96,7 +85,7 @@ export const buildReadableMetricRows = (
       columnSizeBytes,
       columnSizePercentage: createMetricRatio(
         columnSizeBytes,
-        totalFileSize,
+        totalFileSizeBytes ?? undefined,
         true,
       ),
       fieldType: metrics.field_type,

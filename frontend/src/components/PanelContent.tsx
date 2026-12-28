@@ -1,9 +1,10 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import CopyIconButton from "./CopyIconButton";
+import JsonValue from "./JsonValue";
 import PanelSubtitle from "./PanelSubtitle";
+import ByteSize from "../shared/components/ByteSize";
 import {
-  formatBytesAsMebibytes,
   isByteFieldName,
   stripByteUnitFromFieldName,
 } from "../shared/lib/formatBytes";
@@ -89,6 +90,7 @@ export const PanelSectionTitle = ({
 
 interface PanelDetailRowProps {
   collapseLineCount?: number;
+  isByteSize?: boolean;
   label: ReactNode;
   relaxedCollapse?: boolean;
   value: unknown;
@@ -99,18 +101,17 @@ export const PanelDetailRow = ({
   value,
   relaxedCollapse = false,
   collapseLineCount = DEFAULT_COLLAPSE_LINES,
+  isByteSize = typeof label === "string" && isByteFieldName(label),
 }: PanelDetailRowProps) => {
-  const isByteField = typeof label === "string" && isByteFieldName(label);
-  const displayLabel = isByteField ? stripByteUnitFromFieldName(label) : label;
+  const displayLabel =
+    typeof label === "string" ? stripByteUnitFromFieldName(label) : label;
+  const byteCount =
+    isByteSize && (typeof value === "string" || typeof value === "number")
+      ? value
+      : null;
   const textToCopy = (() => {
     if (value === null || value === undefined || value === "") return "";
     if (typeof value === "object") return JSON.stringify(value, null, 2);
-    if (
-      isByteField &&
-      (typeof value === "string" || typeof value === "number")
-    ) {
-      return formatBytesAsMebibytes(value);
-    }
     if (
       typeof value === "string" ||
       typeof value === "number" ||
@@ -145,7 +146,7 @@ export const PanelDetailRow = ({
         )}
       </div>
       <div className="relative">
-        {hasValue && (
+        {hasValue && byteCount === null && (
           <CopyIconButton
             text={textToCopy}
             className="absolute top-1 right-2 z-10"
@@ -153,6 +154,10 @@ export const PanelDetailRow = ({
         )}
         <span
           className={PANEL_VALUE_CLASS}
+          onFocus={(event) => {
+            // Tabbing can reach a size hidden below the collapsed edge.
+            if (event.target.matches(":focus-visible")) setIsCollapsed(false);
+          }}
           style={
             isCollapsible && isCollapsed
               ? {
@@ -166,7 +171,15 @@ export const PanelDetailRow = ({
               : {}
           }
         >
-          {hasValue ? textToCopy : "-"}
+          {!hasValue ? (
+            "-"
+          ) : byteCount !== null ? (
+            <ByteSize byteCount={byteCount} />
+          ) : typeof value === "object" ? (
+            <JsonValue json={textToCopy} />
+          ) : (
+            textToCopy
+          )}
         </span>
       </div>
     </div>
