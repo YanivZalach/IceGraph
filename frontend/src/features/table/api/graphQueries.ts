@@ -2,7 +2,10 @@ import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { fetchFromApi } from "../../../shared/lib/api";
 import {
   cleanupExpiredGraphCache,
-  readGraphCache,
+  hasUsableGraphCacheEntry,
+  markGraphCacheAccessed,
+  parseGraphCacheRecord,
+  readGraphCacheRecord,
   writeGraphCache,
   type GraphRequestParameters,
 } from "./graphCache";
@@ -87,15 +90,14 @@ const waitForNextPoll = (signal: AbortSignal): Promise<void> => {
   });
 };
 
-const readGraphCacheWithTimeout = async (
-  parameters: GraphRequestParameters,
-  metadataFile: string,
-): Promise<GraphData | undefined> => {
+const withGraphCacheReadTimeout = async <Value>(
+  read: Promise<Value>,
+): Promise<Value> => {
   let timeoutId: number | undefined;
 
   try {
     return await Promise.race([
-      readGraphCache(parameters, metadataFile),
+      read,
       new Promise<never>((_, reject) => {
         timeoutId = window.setTimeout(() => {
           reject(new Error("Graph cache read timed out"));
@@ -122,6 +124,27 @@ const fetchGraphMetadataFile = async (
     { signal },
   );
   return response.metadata_file;
+};
+
+const restoreGraph = async (
+  parameters: GraphRequestParameters,
+  signal: AbortSignal,
+): Promise<GraphData | undefined> => {
+  const hasEntry = await withGraphCacheReadTimeout(
+    hasUsableGraphCacheEntry(parameters),
+  );
+  signal.throwIfAborted();
+  if (!hasEntry) return undefined;
+
+  const [metadataFile, record] = await Promise.all([
+    fetchGraphMetadataFile(parameters, signal),
+    withGraphCacheReadTimeout(readGraphCacheRecord(parameters)),
+  ]);
+  signal.throwIfAborted();
+
+  const cachedGraph = parseGraphCacheRecord(record, metadataFile);
+  if (cachedGraph !== undefined) markGraphCacheAccessed(parameters);
+  return cachedGraph;
 };
 
 const buildGraph = async (
@@ -186,11 +209,7 @@ const loadGraph = async (
 
   if (!shouldRebuildGraph(parameters)) {
     try {
-      const metadataFile = await fetchGraphMetadataFile(parameters, signal);
-      const cachedGraph = await readGraphCacheWithTimeout(
-        parameters,
-        metadataFile,
-      );
+      const cachedGraph = await restoreGraph(parameters, signal);
       if (cachedGraph !== undefined) {
         cleanupGraphCacheInBackground();
         return cachedGraph;
