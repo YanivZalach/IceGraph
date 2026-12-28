@@ -170,7 +170,7 @@ export interface TableSpecsState {
   specView: SpecView;
   setSpecView: (view: SpecView) => void;
   specsMetadata: TableMetadata | undefined;
-  graphQuery: UseQueryResult<GraphData>;
+  graphQuery: UseQueryResult<GraphData> | undefined;
   collectionStages: GraphStages | null | undefined;
   graphCacheIssue: string | null | undefined;
   rebuildGraph: () => Promise<void>;

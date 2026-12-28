@@ -8,7 +8,7 @@ const MetadataPage = () => {
   const search = useSearch({ from: "/table/metadata" });
   const { graphQuery, openSpec, detailsOpen, issuesOpen } = useTableSpecs();
   useMetadataKeyboardScroll(detailsOpen || issuesOpen);
-  if (!graphQuery.data) return null;
+  if (!graphQuery?.data) return null;
   return (
     <div className="min-w-0 flex-1 bg-canvas">
       <main className="mx-auto flex max-w-5xl flex-col gap-7 px-5 py-8 md:px-8">

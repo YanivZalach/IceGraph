@@ -1,6 +1,10 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { fetchFromApi } from "../../../shared/lib/api";
 import {
+  LARGE_RESULT_META,
+  trimUnobservedResults,
+} from "../../../shared/lib/largeResults";
+import {
   cleanupExpiredGraphCache,
   hasUsableGraphCacheEntry,
   markGraphCacheAccessed,
@@ -239,9 +243,14 @@ export const graphQueryOptions = (
 ) =>
   queryOptions({
     queryKey: graphQueryKey(parameters),
-    queryFn: ({ signal }) => loadGraph(parameters, queryClient, signal),
+    queryFn: async ({ signal }) => {
+      const graph = await loadGraph(parameters, queryClient, signal);
+      trimUnobservedResults(queryClient);
+      return graph;
+    },
+    meta: LARGE_RESULT_META,
     enabled: parameters.tableName !== "",
-    gcTime: 24 * 60 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
     retry: false,
     staleTime: Number.POSITIVE_INFINITY,
   });

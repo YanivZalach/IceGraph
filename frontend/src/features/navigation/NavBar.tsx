@@ -55,7 +55,8 @@ const NavBar = () => {
   const tableName = typeof search.table === "string" ? search.table : "";
   const errorCount = Object.keys(errors).length;
   const issueCount = errorCount + Object.keys(warnings).length;
-  const isRecompileDisabled = graphQuery.isFetching || tableName === "";
+  const isRecompileDisabled =
+    graphQuery === undefined || graphQuery.isFetching || tableName === "";
   const isSpecsDisabled = specsMetadata === undefined && !detailsOpen;
 
   return (
@@ -166,7 +167,9 @@ const NavBar = () => {
                   onClick={() => void rebuildGraph()}
                   disabled={isRecompileDisabled}
                 >
-                  {graphQuery.isFetching ? "Recompiling..." : "Recompile graph"}
+                  {graphQuery?.isFetching
+                    ? "Recompiling..."
+                    : "Recompile graph"}
                 </button>
               )}
               <Link

@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from "react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueries, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   useNavigate,
   useRouter,
@@ -44,9 +44,12 @@ export const TableSpecsProvider = ({ children }: { children: ReactNode }) => {
     endSnapshotId:
       typeof search.end_snapshot_id === "string" ? search.end_snapshot_id : "",
   };
-  const graphQuery = useQuery({
-    ...graphQueryOptions(graphRequestParameters, queryClient),
-    enabled: isTablePage && graphRequestParameters.tableName !== "",
+  // Even a disabled observer keeps its result in memory, so observe a graph only on table pages.
+  const observedGraphs = isTablePage ? [graphRequestParameters] : [];
+  const [graphQuery] = useQueries({
+    queries: observedGraphs.map((parameters) =>
+      graphQueryOptions(parameters, queryClient),
+    ),
   });
   const tableMetadataQuery = useQuery({
     ...tableMetadataQueryOptions(graphRequestParameters.tableName),
@@ -54,7 +57,7 @@ export const TableSpecsProvider = ({ children }: { children: ReactNode }) => {
       shouldUseCurrentMetadata && graphRequestParameters.tableName !== "",
   });
   const specsMetadata = isTablePage
-    ? graphQuery.data?.metadata
+    ? graphQuery?.data?.metadata
     : shouldUseCurrentMetadata
       ? tableMetadataQuery.data
       : undefined;
@@ -169,8 +172,8 @@ export const TableSpecsProvider = ({ children }: { children: ReactNode }) => {
   }, [hasIncompleteSpecSelection, navigate, shouldClearDiff]);
 
   const [issuesOpen, setIssuesOpen] = useState(false);
-  const errors = isTablePage ? (graphQuery.data?.errors ?? {}) : {};
-  const warnings = isTablePage ? (graphQuery.data?.warnings ?? {}) : {};
+  const errors = isTablePage ? (graphQuery?.data?.errors ?? {}) : {};
+  const warnings = isTablePage ? (graphQuery?.data?.warnings ?? {}) : {};
 
   const rebuildGraph = async () => {
     if (!isTablePage || graphRequestParameters.tableName === "") return;

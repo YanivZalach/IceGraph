@@ -1,5 +1,9 @@
 import { queryOptions, type QueryClient } from "@tanstack/react-query";
 import { fetchFromApi } from "../../../shared/lib/api";
+import {
+  LARGE_RESULT_META,
+  trimUnobservedResults,
+} from "../../../shared/lib/largeResults";
 import { graphJobSubmissionSchema } from "../../table/api/graphSchemas";
 import type { GraphStages } from "../../table/api/graphSchemas";
 import type { PartitionFilterValue } from "../partitionFilters";
@@ -102,9 +106,18 @@ export const partitionFilesQueryOptions = (
 ) =>
   queryOptions({
     queryKey: partitionFilesQueryKey(request),
-    queryFn: ({ signal }) => loadPartitionFiles(request, queryClient, signal),
+    queryFn: async ({ signal }) => {
+      const partitionFiles = await loadPartitionFiles(
+        request,
+        queryClient,
+        signal,
+      );
+      trimUnobservedResults(queryClient);
+      return partitionFiles;
+    },
+    meta: LARGE_RESULT_META,
     enabled: request.tableName !== "" && request.filters.length > 0,
-    gcTime: 60 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
     retry: false,
     staleTime: Number.POSITIVE_INFINITY,
   });
