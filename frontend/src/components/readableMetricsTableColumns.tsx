@@ -86,7 +86,7 @@ const boundColumn = (key: BoundKey, header: string) =>
     },
   );
 
-const createColumns = (sizeScope: "file" | "files") =>
+const createColumns = (sizeScope: "file" | "files", hasRawSizes = false) =>
   columnHelper.columns([
     columnHelper.accessor("columnName", {
       cell: ({ getValue }) => getValue(),
@@ -123,8 +123,13 @@ const createColumns = (sizeScope: "file" | "files") =>
       sortFn: (first, second) =>
         first.original.fieldType.localeCompare(second.original.fieldType),
     }),
-    bigIntColumn("columnSizeBytes", "column size", (value) =>
-      value === undefined ? "-" : <ByteSize byteCount={value} />,
+    bigIntColumn(
+      "columnSizeBytes",
+      hasRawSizes ? "column size in bytes" : "column size",
+      (value) => {
+        if (value === undefined) return "-";
+        return hasRawSizes ? value.toString() : <ByteSize byteCount={value} />;
+      },
     ),
     ratioColumn("columnSizePercentage", `column size % of ${sizeScope}`),
     bigIntColumn("valueCount", "value count"),
@@ -143,6 +148,12 @@ const createColumns = (sizeScope: "file" | "files") =>
 
 const FILE_COLUMNS = createColumns("file");
 const FILES_COLUMNS = createColumns("files");
+const RAW_SIZE_FILE_COLUMNS = createColumns("file", true);
 
-export const getReadableMetricsColumns = (sizeScope: "file" | "files") =>
-  sizeScope === "file" ? FILE_COLUMNS : FILES_COLUMNS;
+export const getReadableMetricsColumns = (
+  sizeScope: "file" | "files",
+  hasRawSizes: boolean,
+) => {
+  if (sizeScope === "files") return FILES_COLUMNS;
+  return hasRawSizes ? RAW_SIZE_FILE_COLUMNS : FILE_COLUMNS;
+};

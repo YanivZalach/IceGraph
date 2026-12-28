@@ -1,13 +1,8 @@
 import { useState } from "react";
 import type { ReactNode } from "react";
 import CopyIconButton from "./CopyIconButton";
-import JsonValue from "./JsonValue";
 import PanelSubtitle from "./PanelSubtitle";
 import ByteSize from "../shared/components/ByteSize";
-import {
-  isByteFieldName,
-  stripByteUnitFromFieldName,
-} from "../shared/lib/formatBytes";
 import {
   UI_BODY_MUTED_ITALIC_CLASS,
   UI_FIELD_LABEL_CLASS,
@@ -101,10 +96,8 @@ export const PanelDetailRow = ({
   value,
   relaxedCollapse = false,
   collapseLineCount = DEFAULT_COLLAPSE_LINES,
-  isByteSize = typeof label === "string" && isByteFieldName(label),
+  isByteSize = false,
 }: PanelDetailRowProps) => {
-  const displayLabel =
-    typeof label === "string" ? stripByteUnitFromFieldName(label) : label;
   const byteCount =
     isByteSize && (typeof value === "string" || typeof value === "number")
       ? value
@@ -130,9 +123,7 @@ export const PanelDetailRow = ({
   return (
     <div>
       <div className="flex items-center justify-between mb-1 gap-2">
-        <span className={`block ${PANEL_FIELD_LABEL_CLASS}`}>
-          {displayLabel}
-        </span>
+        <span className={`block ${PANEL_FIELD_LABEL_CLASS}`}>{label}</span>
         {isCollapsible && (
           <button
             type="button"
@@ -154,10 +145,6 @@ export const PanelDetailRow = ({
         )}
         <span
           className={PANEL_VALUE_CLASS}
-          onFocus={(event) => {
-            // Tabbing can reach a size hidden below the collapsed edge.
-            if (event.target.matches(":focus-visible")) setIsCollapsed(false);
-          }}
           style={
             isCollapsible && isCollapsed
               ? {
@@ -175,8 +162,6 @@ export const PanelDetailRow = ({
             "-"
           ) : byteCount !== null ? (
             <ByteSize byteCount={byteCount} />
-          ) : typeof value === "object" ? (
-            <JsonValue json={textToCopy} />
           ) : (
             textToCopy
           )}
