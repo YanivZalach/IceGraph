@@ -1,3 +1,4 @@
+import { parseUtcDate } from "../../../utils/dateUtils";
 import type { FileTreeContext, GraphNode } from "../schemas";
 import type { DataFileNode, FileTreeGraphIndex, SnapshotNode } from "../types";
 
@@ -14,8 +15,7 @@ export const getTimestampSortValue = (node: GraphNode): number => {
   const timestamp = node.details.timestamp;
   if (typeof timestamp === "number") return timestamp;
   if (typeof timestamp !== "string") return 0;
-  const parsedTimestamp = Date.parse(timestamp);
-  return Number.isNaN(parsedTimestamp) ? 0 : parsedTimestamp;
+  return parseUtcDate(timestamp)?.getTime() ?? 0;
 };
 
 export const buildFileTreeGraphIndex = (

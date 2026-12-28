@@ -15,6 +15,7 @@ import {
   PANEL_WIDTH_RELAXED_REM,
 } from "../../../layoutConstants";
 import HelpTerm from "../../../shared/components/HelpTerm";
+import { localizeTimestampFields } from "../../../shared/lib/localizeTimestamps";
 import type { ManifestPartitionView } from "../hooks/useGraphSelection";
 import { useScrollKeys } from "../hooks/useGraphKeyboard";
 import { useSmoothScroll } from "../hooks/useSmoothScroll";
@@ -62,6 +63,8 @@ const GraphNodePanel = ({
     scrollToTop();
   }, [node.id, scrollToTop]);
 
+  const details = localizeTimestampFields(node.details);
+
   return (
     <ResizableSidePanel
       ref={scrollRef}
@@ -73,7 +76,7 @@ const GraphNodePanel = ({
               {fileTypeLabel(node.details.type)}
               <CopyIconButton
                 key={node.id}
-                text={JSON.stringify(node.details, null, 2)}
+                text={JSON.stringify(details, null, 2)}
                 title="Copy all node details as JSON"
                 className="shrink-0"
               />
@@ -104,7 +107,7 @@ const GraphNodePanel = ({
       </PanelIssueNotice>
       <GraphNodeDetails
         nodeId={node.id}
-        details={node.details}
+        details={details}
         isRelaxedCollapse={
           layout.isFullscreen || layout.panelWidthRem >= PANEL_WIDTH_RELAXED_REM
         }

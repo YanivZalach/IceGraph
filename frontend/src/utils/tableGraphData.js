@@ -1,4 +1,4 @@
-import { formatLocaleDateTime, parseUtcDate } from "./dateUtils";
+import { parseUtcDate } from "./dateUtils";
 import {
   BRANCH_CONNECTION_COLOR,
   DELETED_DATA_FILE_CONNECTION_COLOR,
@@ -10,34 +10,6 @@ import {
   STATISTICS_CONNECTION_COLORS,
   STATISTICS_CONNECTION_CURVATURE,
 } from "../graphConstants";
-
-const localizeNodeTimestamps = (details) => {
-  if (!details) return {};
-
-  const result = { ...details };
-
-  for (const key of Object.keys(result)) {
-    if (!key.includes("timestamp")) continue;
-
-    try {
-      const dateObj = parseUtcDate(result[key]);
-      if (dateObj) {
-        result[key] = formatLocaleDateTime(dateObj);
-      }
-    } catch (e) {
-      console.error(
-        "Failed to parse timestamp key:",
-        key,
-        "value:",
-        result[key],
-        "error:",
-        e,
-      );
-    }
-  }
-
-  return result;
-};
 
 const METADATA_COLOR_SHIFT_SPREAD = 1.5;
 
@@ -172,7 +144,7 @@ export const buildGraphData = (data) => {
       id: nodeId,
       label: fileNameFromPath(nodeId),
       type: details.type,
-      details: localizeNodeTimestamps(details),
+      details,
       shape: "box",
       color: `rgba(${r},${g},${b},${colorShift})`,
       level: style.level,
