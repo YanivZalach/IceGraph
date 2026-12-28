@@ -26,7 +26,7 @@ export interface GraphRequestParameters {
 }
 
 const graphCacheEntrySchema = z.object({
-  data: graphDataSchema,
+  data: z.unknown(),
   metadataFile: z.string(),
   schemaVersion: z.literal(GRAPH_CACHE_SCHEMA_VERSION),
 });
@@ -45,6 +45,11 @@ export const getGraphCacheKey = (parameters: GraphRequestParameters): string =>
 
 const getGraphCacheIndexKey = (cacheKey: string): string =>
   `${GRAPH_CACHE_INDEX_PREFIX}${cacheKey}`;
+
+const isGraphCacheEntryExpired = (
+  lastAccessedAt: number,
+  currentTime: number,
+): boolean => currentTime - lastAccessedAt > GRAPH_CACHE_MAX_AGE_MS;
 
 const writeGraphCacheIndex = async (cacheKey: string): Promise<void> => {
   await setCachedValue(getGraphCacheIndexKey(cacheKey), {
@@ -66,21 +71,43 @@ const writeGraphCacheRecord = async (
   ]);
 };
 
-export const readGraphCache = async (
+export const hasUsableGraphCacheEntry = async (
   parameters: GraphRequestParameters,
+): Promise<boolean> => {
+  const indexValue = await getCachedValue(
+    getGraphCacheIndexKey(getGraphCacheKey(parameters)),
+  );
+  const parsedIndex = graphCacheIndexEntrySchema.safeParse(indexValue);
+  return (
+    parsedIndex.success &&
+    !isGraphCacheEntryExpired(parsedIndex.data.lastAccessedAt, Date.now())
+  );
+};
+
+export const readGraphCacheRecord = (
+  parameters: GraphRequestParameters,
+): Promise<unknown> => getCachedValue(getGraphCacheKey(parameters));
+
+export const parseGraphCacheRecord = (
+  record: unknown,
   metadataFile: string,
-): Promise<GraphData | undefined> => {
-  const cacheKey = getGraphCacheKey(parameters);
-  const cachedValue = await getCachedValue(cacheKey);
-  const parsedCache = graphCacheEntrySchema.safeParse(cachedValue);
+): GraphData | undefined => {
+  const parsedCache = graphCacheEntrySchema.safeParse(record);
   if (!parsedCache.success || parsedCache.data.metadataFile !== metadataFile) {
     return undefined;
   }
 
-  void writeGraphCacheIndex(cacheKey).catch((cacheError: unknown) => {
-    console.warn("Failed to update graph cache access time", cacheError);
-  });
-  return parsedCache.data.data;
+  return graphDataSchema.safeParse(parsedCache.data.data).data;
+};
+
+export const markGraphCacheAccessed = (
+  parameters: GraphRequestParameters,
+): void => {
+  void writeGraphCacheIndex(getGraphCacheKey(parameters)).catch(
+    (cacheError: unknown) => {
+      console.warn("Failed to update graph cache access time", cacheError);
+    },
+  );
 };
 
 export const writeGraphCache = async (
@@ -160,8 +187,10 @@ const pruneGraphCacheEntries = async (
 
   await Promise.all(
     graphRecords.map(async (record, index) => {
-      const isExpired =
-        currentTime - record.lastAccessedAt > GRAPH_CACHE_MAX_AGE_MS;
+      const isExpired = isGraphCacheEntryExpired(
+        record.lastAccessedAt,
+        currentTime,
+      );
       if (isExpired || index >= maximumEntries) {
         await deleteGraphCacheRecord(record.cacheKey, record.indexKey);
       }
