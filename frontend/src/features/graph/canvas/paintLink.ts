@@ -122,7 +122,7 @@ const traceArrow = (
     baseX - (Math.sin(angle) * length) / 2,
     baseY + (Math.cos(angle) * length) / 2,
   );
-  context.closePath();
+  // Not closed: fill() does that, and closePath() slows down as the shared path grows.
 };
 
 const positionedEnd = (
