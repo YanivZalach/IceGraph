@@ -89,7 +89,7 @@ class PartitionFiles:
             self._raise_limit_error(Env.MAX_PARTITION_FILES_TO_COLLECT, "files")
 
     def _build_nodes(self) -> None:
-        self._files = PartitionFileRecordBuilder(self._metadata).build(self._entries.rows)
+        self._files = PartitionFileRecordBuilder(self._metadata).build(self._entries.rows, self._entries.manifest_errors)
         self._manifests = PartitionManifestRecordBuilder(self._metadata, self._snapshot_id).build(
             self._pruning.manifests, self._files, self._entries.manifest_errors
         )

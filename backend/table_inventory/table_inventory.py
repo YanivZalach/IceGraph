@@ -1,8 +1,8 @@
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Type
 
 from base_classes.table_action import TableAction
+from base_classes.model import IceGraphModel
 from base_classes.utils import timed
 from collectors.collect_data_files import CollectDataFiles, DataFileRecord
 from collectors.collect_manifests import CollectManifests, ManifestRecord
@@ -29,8 +29,7 @@ from search_cutoff.find_search_cutoff import SearchCutoff, find_search_cutoff
 from collectors.collect_table_metadata import TableMetadataCollector, collect_format_version_warnings
 
 
-@dataclass
-class TableInventoryResult:
+class TableInventoryResult(IceGraphModel):
     errors: Dict[str, List[str]]
     warnings: Dict[str, List[str]]
     snapshots: List[SnapshotRecord]
@@ -316,6 +315,9 @@ class TableInventory(TableAction):
                 exc_info=True,
             )
             self._errors["collect_current_table_specs"] = [f"Metadata specs error: {e}"]
+
+        if table_metadata_collector.partition_statistics_error:
+            self._errors["collect_current_partition_statistics"] = [table_metadata_collector.partition_statistics_error]
 
         self._apply_snapshot_row_lineage(table_metadata_collector)
 

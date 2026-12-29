@@ -1,16 +1,18 @@
-from dataclasses import dataclass, field
 from typing import Any, Optional
 
+from pydantic import Field
+
 from backends.ports.manifests_port import ManifestRow, SnapshotManifestList
+from base_classes.model import IceGraphModel, ModelDataError
+from icegraph_logger import logger
 
 
-@dataclass
-class ManifestGroup:
+class ManifestGroup(IceGraphModel):
     path: str
-    added_snapshot_id: int
+    added_snapshot_id: Optional[int]
     added_snapshot_timestamp: Optional[str]
-    snapshot_ids: list[int] = field(default_factory=list)
-    snapshot_first_row_ids: list[dict[str, int]] = field(default_factory=list)
+    snapshot_ids: list[int] = Field(default_factory=list)
+    snapshot_first_row_ids: list[dict[str, int]] = Field(default_factory=list)
 
 
 def errors_by_snapshot(snapshots: list[SnapshotManifestList], file_errors: dict[str, str]) -> dict[int, list[str]]:
@@ -27,8 +29,9 @@ def newest_manifest_rows(
     records_by_list_path: dict[str, list[dict[str, Any]]],
     ignored_paths: set[str],
     limit: int,
+    snapshot_errors: dict[int, list[str]],
 ) -> list[ManifestRow]:
-    groups = _group_manifests(snapshots, records_by_list_path, ignored_paths)
+    groups = _group_manifests(snapshots, records_by_list_path, ignored_paths, snapshot_errors)
     groups.sort(key=_path_key)
     groups.sort(key=_timestamp_key, reverse=True)
 
@@ -39,6 +42,7 @@ def _group_manifests(
     snapshots: list[SnapshotManifestList],
     records_by_list_path: dict[str, list[dict[str, Any]]],
     ignored_paths: set[str],
+    snapshot_errors: dict[int, list[str]],
 ) -> list[ManifestGroup]:
     timestamps = {snapshot.snapshot_id: snapshot.timestamp for snapshot in snapshots}
     groups: dict[tuple[str, int], ManifestGroup] = {}
@@ -51,9 +55,16 @@ def _group_manifests(
             added_snapshot_id = record["added_snapshot_id"]
             key = (path, added_snapshot_id)
             if key not in groups:
-                groups[key] = ManifestGroup(
-                    path=path, added_snapshot_id=added_snapshot_id, added_snapshot_timestamp=timestamps.get(added_snapshot_id)
-                )
+                try:
+                    groups[key] = ManifestGroup(
+                        path=path, added_snapshot_id=added_snapshot_id, added_snapshot_timestamp=timestamps.get(added_snapshot_id)
+                    )
+
+                except ModelDataError as error:
+                    message = f"Skipped manifest {path}: {error}"
+                    logger.error(message)
+                    snapshot_errors.setdefault(snapshot.snapshot_id, []).append(message)
+                    continue
 
             group = groups[key]
             group.snapshot_ids.append(snapshot.snapshot_id)

@@ -2,22 +2,22 @@ import secrets
 import threading
 import traceback
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, replace
 
 from flask import copy_current_request_context
+from pydantic import Field
 
 from assistant.assistant_chat import AssistantChat
 from assistant.constants import STATUS_COMPLETED, STATUS_FAILED, STATUS_PROCESSING
+from base_classes.model import IceGraphModel
 from env import Env
 from icegraph_logger import logger
 
 
-@dataclass
-class AssistantJob:
+class AssistantJob(IceGraphModel):
     job_id: str
-    token: str
+    token: str = Field(repr=False)
     status: str = STATUS_PROCESSING
-    answer: str = ""
+    answer: str = Field(default="", repr=False)
     error: str = ""
 
 
@@ -36,7 +36,7 @@ class AssistantJobs:
                 return None
 
             self._jobs[job.job_id] = job
-            submitted_job = replace(job)
+            submitted_job = job.model_copy()
 
         self._executor_pool.submit(copy_current_request_context(self._answer_in_background), job.job_id, chat)
 
@@ -48,7 +48,7 @@ class AssistantJobs:
             if not job or not secrets.compare_digest(token.encode(), job.token.encode()):
                 return None
 
-            return replace(job)
+            return job.model_copy()
 
     def shutdown(self):
         self._executor_pool.shutdown(wait=False, cancel_futures=True)

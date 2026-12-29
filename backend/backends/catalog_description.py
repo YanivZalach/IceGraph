@@ -1,23 +1,21 @@
-from dataclasses import dataclass
 from typing import Any
 
 from backends.ports.catalog_port import DescriptionRow, DescriptionSection, TableDescription
+from base_classes.model import FrozenIceGraphModel
 from collectors.utils import normalize_legacy_v1_metadata_dict
 
 DETAILS_SECTION_TITLE = "Detailed Table Information"
 
 
-@dataclass(frozen=True)
-class ColumnInfo:
+class ColumnInfo(FrozenIceGraphModel):
     path: str
     type_name: str
 
 
-@dataclass(frozen=True)
-class CatalogTableMetadata:
+class CatalogTableMetadata(FrozenIceGraphModel):
     location: str
     properties: dict[str, str]
-    schema: dict[str, Any]
+    table_schema: dict[str, Any]
     partition_spec: dict[str, Any] | None
     columns: dict[int, ColumnInfo]
 
@@ -43,7 +41,7 @@ def columns_by_id(fields: list[dict[str, Any]], prefix: str = "") -> dict[int, C
     columns: dict[int, ColumnInfo] = {}
     for field in fields:
         path = prefix + field["name"]
-        columns[field["id"]] = ColumnInfo(path, type_string(field["type"]))
+        columns[field["id"]] = ColumnInfo(path=path, type_name=type_string(field["type"]))
         columns.update(nested_columns(field["type"], path + "."))
 
     return columns
@@ -83,7 +81,7 @@ def catalog_table_metadata(document: dict[str, Any]) -> CatalogTableMetadata:
     return CatalogTableMetadata(
         location=document["location"],
         properties={key: str(value) for key, value in document.get("properties", {}).items()},
-        schema=schema,
+        table_schema=schema,
         partition_spec=_find_by_id(document.get("partition-specs", []), "spec-id", document.get("default-spec-id")),
         columns=columns_by_id(schema["fields"]),
     )
@@ -110,7 +108,9 @@ def _find_by_id(candidates: list[dict[str, Any]], id_key: str, wanted_id: Any) -
 
 
 def _column_rows(metadata: CatalogTableMetadata) -> list[DescriptionRow]:
-    return [description_row(field["name"], metadata.columns[field["id"]].type_name, field.get("doc") or "") for field in metadata.schema["fields"]]
+    return [
+        description_row(field["name"], metadata.columns[field["id"]].type_name, field.get("doc") or "") for field in metadata.table_schema["fields"]
+    ]
 
 
 def _detail_rows(table_name: str, metadata: CatalogTableMetadata, include_properties: bool) -> list[DescriptionRow]:

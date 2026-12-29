@@ -1,10 +1,11 @@
-from dataclasses import dataclass
 from typing import Callable, Optional
 
+from pydantic import SkipValidation
 from pyspark.sql import Column, DataFrame, SparkSession, Window
 from pyspark.sql import functions as F
 from pyspark.sql.types import LongType
 
+from base_classes.model import FrozenIceGraphModel
 from constants import STANDART_DATE_FORMAT
 from icegraph_logger import logger
 
@@ -12,9 +13,8 @@ DATA_FILE_CONTENT_DATA = 0
 MANIFEST_ENTRY_STATUS_DELETED = 2
 
 
-@dataclass(frozen=True)
-class IsolatedRead:
-    data: Optional[DataFrame]
+class IsolatedRead(FrozenIceGraphModel):
+    data: SkipValidation[Optional[DataFrame]]
     error: Optional[str]
 
 

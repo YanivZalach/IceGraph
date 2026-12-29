@@ -27,7 +27,7 @@ class PyIcebergPartitionStatistics(PyIcebergBackendBase):
         max_sample_rows: int,
     ) -> PartitionStatisticsReadResult:
         try:
-            return self._read_statistics(table_name, sources, SampleOptions(include_samples, max_sample_rows))
+            return self._read_statistics(table_name, sources, SampleOptions(include_samples=include_samples, max_sample_rows=max_sample_rows))
 
         except Exception as error:
             logger.error(f"[{table_name}] Partition statistics batch read error", exc_info=True)
@@ -52,7 +52,7 @@ class PyIcebergPartitionStatistics(PyIcebergBackendBase):
         if file_format == AVRO_FORMAT:
             records = read_avro_records(self._io(path).new_input(path))
 
-            return StatisticsFile(columns=[field.name for field in records.schema.fields], rows=records.records)
+            return StatisticsFile(columns=[field.name for field in records.avro_schema.fields], rows=records.records)
 
         source = io.BytesIO(self._read_bytes(path))
         table = pq.read_table(source) if file_format == PARQUET_FORMAT else orc.ORCFile(source).read()

@@ -1,5 +1,6 @@
-from dataclasses import dataclass
 from typing import TYPE_CHECKING, Any, Optional
+
+from pydantic import SkipValidation
 
 from backends.duckdb.duckdb_backend_base import DuckDbBackendBase
 from backends.duckdb.duckdb_partition_files_sql import (
@@ -21,6 +22,7 @@ from backends.ports.partition_files_port import (
     PartitionMetadataFile,
     SnapshotTimestamp,
 )
+from base_classes.model import FrozenIceGraphModel
 from icegraph_logger import logger
 
 if TYPE_CHECKING:
@@ -42,9 +44,8 @@ FIELD_SUMMARY_FIELDS = ["contains_null", "contains_nan", "lower_bound", "upper_b
 POSITION_COLUMNS = {"manifest_position", "entry_position"}
 
 
-@dataclass(frozen=True)
-class SpecGroupRead:
-    rows: list[dict[str, Any]]
+class SpecGroupRead(FrozenIceGraphModel):
+    rows: SkipValidation[list[dict[str, Any]]]
     manifest_errors: dict[str, list[str]]
 
 

@@ -1,6 +1,5 @@
-from dataclasses import dataclass
-
 from backends.duckdb.duckdb_utils import quote_identifier, sql_int, sql_string, sql_string_list
+from base_classes.model import FrozenIceGraphModel
 
 DELETE_COUNT_COLUMNS = ["position_delete_file_count", "equality_delete_file_count", "dv_count"]
 DISTRIBUTION_COLUMNS = ["data_record_count", "total_data_file_size_in_bytes", "data_file_count"]
@@ -14,8 +13,7 @@ LAST_UPDATED_COLUMN = "last_updated_at"
 PARQUET_READER = "read_parquet"
 
 
-@dataclass(frozen=True)
-class StatisticsQuery:
+class StatisticsQuery(FrozenIceGraphModel):
     reader: str
     paths: list[str]
     format_columns: set[str]

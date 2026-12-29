@@ -1,6 +1,7 @@
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
 from typing import Any, TypedDict
+
+from base_classes.model import FrozenIceGraphModel
 
 
 class DescriptionRow(TypedDict):
@@ -14,8 +15,7 @@ class DescriptionSection(TypedDict):
     rows: list[DescriptionRow]
 
 
-@dataclass(frozen=True)
-class TableDescription:
+class TableDescription(FrozenIceGraphModel):
     column_rows: list[DescriptionRow]
     partition_rows: list[DescriptionRow]
     sections: list[DescriptionSection]

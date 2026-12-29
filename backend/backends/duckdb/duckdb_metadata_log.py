@@ -1,14 +1,13 @@
-from dataclasses import dataclass
 from typing import Optional
 
 from backends.duckdb.duckdb_backend_base import DuckDbBackendBase
 from backends.duckdb.duckdb_utils import sql_string
 from backends.errors import TableAnalysisError
+from base_classes.model import FrozenIceGraphModel
 
 
-@dataclass(frozen=True)
-class MetadataLogEntry:
-    file: str
+class MetadataLogEntry(FrozenIceGraphModel):
+    file: Optional[str]
     timestamp_ms: int
     latest_snapshot_id: Optional[int]
 
@@ -54,4 +53,4 @@ class DuckDbMetadataLog(DuckDbBackendBase):
             FROM entries
         """)
 
-        return [MetadataLogEntry(row["file"], row["timestamp_ms"], row["latest_snapshot_id"]) for row in rows]
+        return [MetadataLogEntry(file=row["file"], timestamp_ms=row["timestamp_ms"], latest_snapshot_id=row["latest_snapshot_id"]) for row in rows]

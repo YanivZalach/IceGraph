@@ -1,16 +1,15 @@
 import threading
-from dataclasses import dataclass
 
 import arrow
 
 from backends.backend_provider import get_backend
+from base_classes.model import IceGraphModel
 from base_classes.utils import timed
 from env import Env
 from metrics import table_list_cache_reads_total
 
 
-@dataclass
-class CacheEntry:
+class CacheEntry(IceGraphModel):
     timestamp: arrow.Arrow
     tables: list[str]
 
@@ -55,4 +54,4 @@ class TableListCatalog:
 
         clean_tables = self._backend.list_table_names()
 
-        return CacheEntry(run_time, clean_tables)
+        return CacheEntry(timestamp=run_time, tables=clean_tables)

@@ -27,7 +27,7 @@ class DuckDbCatalog(DuckDbBackendBase, CatalogPort):
         return sorted(row["table_name"].removeprefix(prefix) for row in rows)
 
     def read_table_schema(self, table_name: str) -> dict[str, Any]:
-        return self._load_catalog_metadata(table_name).schema
+        return self._load_catalog_metadata(table_name).table_schema
 
     def read_table_properties(self, table_name: str) -> dict[str, str]:
         return self._load_catalog_metadata(table_name).properties

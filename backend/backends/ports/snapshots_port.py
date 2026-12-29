@@ -1,8 +1,9 @@
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
 from typing import Optional, TypedDict
 
 import arrow
+
+from base_classes.model import FrozenIceGraphModel
 
 
 class SnapshotRow(TypedDict):
@@ -20,8 +21,7 @@ class SnapshotMapRow(TypedDict):
     operation: Optional[str]
 
 
-@dataclass(frozen=True)
-class SnapshotLookup:
+class SnapshotLookup(FrozenIceGraphModel):
     committed_at: str
     parent_id: Optional[int]
 

@@ -1,8 +1,8 @@
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
 from itertools import repeat
 from typing import Optional
 
+from pydantic import SkipValidation
 from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
 from pyspark.sql.types import BinaryType, IntegerType, LongType, MapType, StringType, StructField, StructType
@@ -10,6 +10,7 @@ from pyspark.sql.types import BinaryType, IntegerType, LongType, MapType, String
 from backends.ports.data_files_port import DataFileRow, DataFilesPort, DataFilesResult, ManifestToRead
 from backends.spark.spark_backend_base import SparkBackendBase
 from backends.spark.spark_utils import IsolatedRead, read_isolated, with_row_id_inheritance
+from base_classes.model import FrozenIceGraphModel
 
 MANIFEST_READ_WORKERS = 8
 
@@ -53,9 +54,8 @@ DATA_FILE_RECORD_SCHEMA = StructType(
 )
 
 
-@dataclass(frozen=True)
-class _UnionedEntries:
-    entries_df: DataFrame
+class _UnionedEntries(FrozenIceGraphModel):
+    entries_df: SkipValidation[DataFrame]
     manifest_errors: dict[str, list[str]]
 
 

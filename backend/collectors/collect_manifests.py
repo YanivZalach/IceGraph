@@ -1,29 +1,28 @@
-from dataclasses import dataclass
 from typing import Dict, List, Optional
 
 from backends.ports.manifests_port import ManifestRow, SnapshotManifestList
 from base_classes.base_file import BaseFile, HiddenFile
+from base_classes.model import ModelDataError
 from base_classes.utils import timed
 from collectors.collect_snapshots import SnapshotRecord
 from collectors.collector import Collector, FilesCollection
 from collectors.row_lineage import RowIdAssignment, build_row_id_fields, earliest_assignment_per_value
+from collectors.utils import FormattedPartitionValue, report_skipped_record
 from constants import MANIFESTS_LIMIT_ERROR, FileType
 from env import Env
 
 
-@dataclass
 class HiddenManifestMetadata(HiddenFile):
     pointing_snapshots: list[int]
     row_id_assignments: list[RowIdAssignment]
 
 
-@dataclass
 class ManifestRecord(BaseFile):
-    added_snapshot_id: int
+    added_snapshot_id: Optional[int]
     added_snapshot_timestamp: Optional[str]
     first_row_id: Optional[int]
     first_row_id_by_snapshot: Optional[Dict[str, int]]
-    partitions: list
+    partitions: list[list[FormattedPartitionValue]]
     total_rows_in_downstream_files: int
     existing_child_files: list[str]
     deleted_child_files: list[str]
@@ -47,7 +46,10 @@ class CollectManifests(Collector):
     def collect(self) -> FilesCollection:
         result = self._backend.read_manifests(
             self._table_name,
-            [SnapshotManifestList(snapshot.snapshot_id, snapshot.timestamp, snapshot.file_path) for snapshot in self._snapshots],
+            [
+                SnapshotManifestList(snapshot_id=snapshot.snapshot_id, timestamp=snapshot.timestamp, manifest_list_path=snapshot.file_path)
+                for snapshot in self._snapshots
+            ],
             self._ignore_manifests_from,
             Env.MAX_MANIFESTS_TO_COLLECT + 1,
         )
@@ -63,15 +65,26 @@ class CollectManifests(Collector):
             raise ValueError(MANIFESTS_LIMIT_ERROR.format(max_manifests_to_collect=Env.MAX_MANIFESTS_TO_COLLECT))
 
         snapshot_timestamps = {snapshot.snapshot_id: snapshot.timestamp for snapshot in self._snapshots}
-        self._manifests = [self._process_manifest_row(manifest_dict, snapshot_timestamps) for manifest_dict in manifests_rows]
+        errors: Dict[str, List[str]] = {}
+        for manifest_dict in manifests_rows:
+            try:
+                self._manifests.append(self._process_manifest_row(manifest_dict, snapshot_timestamps))
 
-        return FilesCollection(files=self._manifests)
+            except ModelDataError as error:
+                pointing_snapshots = [snapshot for snapshot in self._snapshots if snapshot.snapshot_id in manifest_dict["snapshot_ids"]]
+                report_skipped_record(pointing_snapshots, errors, f"manifest {manifest_dict['path']}", error)
+
+        return FilesCollection(files=self._manifests, errors=errors)
 
     @staticmethod
     def _process_manifest_row(manifest_dict: ManifestRow, snapshot_timestamps: Dict[int, str]) -> ManifestRecord:
         row_id_assignments = earliest_assignment_per_value(
             [
-                RowIdAssignment(entry["snapshot_id"], snapshot_timestamps[entry["snapshot_id"]], entry["first_row_id"])
+                RowIdAssignment(
+                    snapshot_id=entry["snapshot_id"],
+                    snapshot_timestamp=snapshot_timestamps[entry["snapshot_id"]],
+                    first_row_id=entry["first_row_id"],
+                )
                 for entry in manifest_dict["snapshot_first_row_ids"]
                 if entry["first_row_id"] is not None
             ]

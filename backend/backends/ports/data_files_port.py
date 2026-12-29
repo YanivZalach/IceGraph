@@ -1,12 +1,14 @@
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
 from typing import Any, Optional, TypedDict
 
+from pydantic import Field, SkipValidation
 
-@dataclass(frozen=True)
-class ManifestToRead:
+from base_classes.model import FrozenIceGraphModel
+
+
+class ManifestToRead(FrozenIceGraphModel):
     path: str
-    added_snapshot_id: int
+    added_snapshot_id: Optional[int]
     added_snapshot_timestamp: Optional[str]
     has_row_id_assignments: bool
 
@@ -51,10 +53,9 @@ class DataFileRow(TypedDict):
     upper_bounds: Optional[Any]
 
 
-@dataclass(frozen=True)
-class DataFilesResult:
-    rows: list[DataFileRow]
-    manifest_errors: dict[str, list[str]] = field(default_factory=dict)
+class DataFilesResult(FrozenIceGraphModel):
+    rows: SkipValidation[list[DataFileRow]]
+    manifest_errors: dict[str, list[str]] = Field(default_factory=dict)
     batch_error: Optional[Exception] = None
 
 

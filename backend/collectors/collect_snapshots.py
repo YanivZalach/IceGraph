@@ -1,10 +1,10 @@
-from dataclasses import dataclass
-from typing import Dict, List, Optional
+from typing import Any, Dict, List, Optional
 
 from arrow import Arrow
 
 from backends.ports.snapshots_port import SnapshotRow
 from base_classes.base_file import BaseFile
+from base_classes.model import ModelDataError
 from base_classes.utils import format_snapshot_summary, timed
 from collectors.collector import Collector, FilesCollection
 from constants import FileType
@@ -12,15 +12,14 @@ from env import Env
 from icegraph_logger import logger
 
 
-@dataclass
 class SnapshotRecord(BaseFile):
-    timestamp: str
+    timestamp: Optional[str]
     snapshot_id: int
     action_link: Optional[str]
     parent_id: Optional[int]
     operation: Optional[str]
     operation_description: Optional[str]
-    summary: Dict[str, str]
+    summary: Dict[str, Any]
     first_row_id: Optional[int]
     added_rows: Optional[int]
 
@@ -60,7 +59,13 @@ class CollectSnapshots(Collector):
                     )
                     continue
 
-                self._snapshots.append(self._parse_snapshot_row(row))
+                try:
+                    self._snapshots.append(self._parse_snapshot_row(row))
+
+                except ModelDataError as error:
+                    message = f"Skipped snapshot {row['snapshot_id']}: {error}"
+                    logger.error(f"[{self._table_name}] {message}")
+                    self._errors.setdefault("snapshot_collection", []).append(message)
             if inline_manifest_warnings:
                 warnings["inline_manifests"] = inline_manifest_warnings
 

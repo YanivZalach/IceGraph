@@ -86,7 +86,7 @@ class DuckDbMetadata(DuckDbMetadataLog, MetadataPort):
             metadata={entry["key"]: entry["value"] for entry in row["entries"] or []},
             current_snapshot=row["current_snapshot"],
             snapshot_row_lineage=[
-                SnapshotRowLineageEntry(entry["snapshot-id"], entry["first-row-id"], entry["added-rows"])
+                SnapshotRowLineageEntry(snapshot_id=entry["snapshot-id"], first_row_id=entry["first-row-id"], added_rows=entry["added-rows"])
                 for entry in row["snapshot_row_lineage"] or []
             ],
         )

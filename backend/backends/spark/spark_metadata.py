@@ -156,7 +156,8 @@ class SparkMetadata(SparkBackendBase, MetadataPort):
             metadata=metadata_row.metadata,
             current_snapshot=metadata_row.current_snapshot,
             snapshot_row_lineage=[
-                SnapshotRowLineageEntry(entry.snapshot_id, entry.first_row_id, entry.added_rows) for entry in metadata_row.snapshot_row_lineage or []
+                SnapshotRowLineageEntry(snapshot_id=entry.snapshot_id, first_row_id=entry.first_row_id, added_rows=entry.added_rows)
+                for entry in metadata_row.snapshot_row_lineage or []
             ],
         )
 

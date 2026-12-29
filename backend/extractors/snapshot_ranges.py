@@ -1,23 +1,21 @@
-from dataclasses import dataclass
 from typing import Dict, List, Optional, Set
 
+from base_classes.model import IceGraphModel
 
-@dataclass
-class SnapshotCommit:
-    snapshot_id: int
+
+class SnapshotCommit(IceGraphModel):
+    snapshot_id: Optional[int]
     parent_id: Optional[int]
     timestamp_ms: int
 
 
-@dataclass
-class SnapshotLogEntry:
-    snapshot_id: int
+class SnapshotLogEntry(IceGraphModel):
+    snapshot_id: Optional[int]
     timestamp_ms: int
 
 
-@dataclass
-class SnapshotRange:
-    snapshot_id: int
+class SnapshotRange(IceGraphModel):
+    snapshot_id: Optional[int]
     start_ms: int
     end_ms: Optional[int]
 
@@ -52,9 +50,11 @@ class SnapshotRangesBuilder:
         snapshot_ranges = []
         for snapshot in self._snapshots:
             if snapshot.snapshot_id in self._side_branch_head_ids:
-                snapshot_ranges.append(SnapshotRange(snapshot.snapshot_id, snapshot.timestamp_ms, None))
+                snapshot_ranges.append(SnapshotRange(snapshot_id=snapshot.snapshot_id, start_ms=snapshot.timestamp_ms, end_ms=None))
             elif snapshot.snapshot_id not in self._main_snapshot_ids:
-                snapshot_ranges.append(SnapshotRange(snapshot.snapshot_id, snapshot.timestamp_ms, self._range_end_ms(snapshot)))
+                snapshot_ranges.append(
+                    SnapshotRange(snapshot_id=snapshot.snapshot_id, start_ms=snapshot.timestamp_ms, end_ms=self._range_end_ms(snapshot))
+                )
 
         return snapshot_ranges
 

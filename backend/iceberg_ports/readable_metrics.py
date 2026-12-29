@@ -3,47 +3,58 @@
 # https://github.com/apache/iceberg/blob/7f879b11366e17a676a03f15247a821751415529/core/src/main/java/org/apache/iceberg/MetricsUtil.java
 # https://github.com/apache/iceberg/blob/7f879b11366e17a676a03f15247a821751415529/core/src/main/java/org/apache/iceberg/MetadataColumns.java
 
-from dataclasses import dataclass
-from typing import Any, Dict, Optional
+from typing import Any, Dict, Optional, TypedDict
 
+from pydantic import SkipValidation
+
+from base_classes.model import FrozenIceGraphModel
 from iceberg_ports.iceberg_bound_decoder import decode_iceberg_bound
 
-RawMetricMap = Optional[list[Dict[str, Any]]]
+
+class MetricCount(TypedDict):
+    key: int
+    value: Optional[int]
+
+
+class MetricBound(TypedDict):
+    key: int
+    value: Optional[bytearray]
+
+
+RawCountMap = Optional[list[MetricCount]]
+RawBoundMap = Optional[list[MetricBound]]
 MetricMap = Optional[Dict[int, Any]]
 
 
-@dataclass(frozen=True)
-class RawFileMetrics:
-    column_sizes: RawMetricMap
-    value_counts: RawMetricMap
-    null_value_counts: RawMetricMap
-    nan_value_counts: RawMetricMap
-    lower_bounds: RawMetricMap
-    upper_bounds: RawMetricMap
+class RawFileMetrics(FrozenIceGraphModel):
+    column_sizes: RawCountMap
+    value_counts: RawCountMap
+    null_value_counts: RawCountMap
+    nan_value_counts: RawCountMap
+    lower_bounds: RawBoundMap
+    upper_bounds: RawBoundMap
 
 
-@dataclass(frozen=True)
-class NormalizedFileMetrics:
-    column_sizes: MetricMap
-    value_counts: MetricMap
-    null_value_counts: MetricMap
-    nan_value_counts: MetricMap
-    lower_bounds: MetricMap
-    upper_bounds: MetricMap
+class NormalizedFileMetrics(FrozenIceGraphModel):
+    column_sizes: SkipValidation[MetricMap]
+    value_counts: SkipValidation[MetricMap]
+    null_value_counts: SkipValidation[MetricMap]
+    nan_value_counts: SkipValidation[MetricMap]
+    lower_bounds: SkipValidation[MetricMap]
+    upper_bounds: SkipValidation[MetricMap]
 
 
-@dataclass(frozen=True)
-class PrimitiveField:
+class PrimitiveField(FrozenIceGraphModel):
     field_id: int
     qualified_name: str
     field_type: str
 
 
 RESERVED_FIELDS_BY_ID = {
-    2_147_483_546: PrimitiveField(2_147_483_546, "file_path", "string"),
-    2_147_483_545: PrimitiveField(2_147_483_545, "pos", "long"),
-    2_147_483_540: PrimitiveField(2_147_483_540, "_row_id", "long"),
-    2_147_483_539: PrimitiveField(2_147_483_539, "_last_updated_sequence_number", "long"),
+    2_147_483_546: PrimitiveField(field_id=2_147_483_546, qualified_name="file_path", field_type="string"),
+    2_147_483_545: PrimitiveField(field_id=2_147_483_545, qualified_name="pos", field_type="long"),
+    2_147_483_540: PrimitiveField(field_id=2_147_483_540, qualified_name="_row_id", field_type="long"),
+    2_147_483_539: PrimitiveField(field_id=2_147_483_539, qualified_name="_last_updated_sequence_number", field_type="long"),
 }
 
 
@@ -95,7 +106,7 @@ class ReadableMetricsConverter:
         )
 
     @staticmethod
-    def _normalize_metric_map(metric_map: RawMetricMap) -> MetricMap:
+    def _normalize_metric_map(metric_map: RawCountMap | RawBoundMap) -> MetricMap:
         if metric_map is None:
             return None
 
@@ -127,7 +138,7 @@ class ReadableMetricsConverter:
         field_type = historical_field.field_type if historical_field else "unknown"
         field_name = f"{historical_field.qualified_name} (dropped)" if historical_field else f"__deprecated_column_id_{field_id}"
 
-        return PrimitiveField(field_id, field_name, field_type)
+        return PrimitiveField(field_id=field_id, qualified_name=field_name, field_type=field_type)
 
     def _collect_primitive_fields(self, iceberg_schema: Dict[str, Any]) -> list[PrimitiveField]:
         fields = []
@@ -138,7 +149,7 @@ class ReadableMetricsConverter:
 
     def _primitive_fields_for_type(self, field_id: int, qualified_name: str, field_type: Any) -> list[PrimitiveField]:
         if isinstance(field_type, str):
-            return [PrimitiveField(field_id, qualified_name, field_type)]
+            return [PrimitiveField(field_id=field_id, qualified_name=qualified_name, field_type=field_type)]
 
         type_name = field_type["type"]
         if type_name == "struct":
@@ -158,7 +169,7 @@ class ReadableMetricsConverter:
 
             return key_fields + value_fields
 
-        return [PrimitiveField(field_id, qualified_name, "unknown")]
+        return [PrimitiveField(field_id=field_id, qualified_name=qualified_name, field_type="unknown")]
 
     @staticmethod
     def _metric_value(metric_map: MetricMap, field_id: int):

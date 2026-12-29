@@ -1,19 +1,18 @@
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
 from typing import Any, Optional
 
 from arrow import Arrow
 
+from base_classes.model import FrozenIceGraphModel
 
-@dataclass(frozen=True)
-class CurrentMetadataLogEntry:
-    file: str
+
+class CurrentMetadataLogEntry(FrozenIceGraphModel):
+    file: Optional[str]
     timestamp_ms: int
     snapshot_id: Optional[int]
 
 
-@dataclass(frozen=True)
-class CurrentMetadataFields:
+class CurrentMetadataFields(FrozenIceGraphModel):
     file: str
     last_updated_ms: Optional[int]
     metadata_log: Optional[list[dict[str, Any]]]
@@ -22,27 +21,23 @@ class CurrentMetadataFields:
     refs: Optional[dict[str, dict[str, Any]]]
 
 
-@dataclass(frozen=True)
-class MetadataLogListing:
+class MetadataLogListing(FrozenIceGraphModel):
     file: str
     timestamp: str
 
 
-@dataclass(frozen=True)
-class MetadataFilesRead:
+class MetadataFilesRead(FrozenIceGraphModel):
     rows: list[dict[str, Any]]
     errors: dict[str, str]
 
 
-@dataclass(frozen=True)
-class SnapshotRowLineageEntry:
+class SnapshotRowLineageEntry(FrozenIceGraphModel):
     snapshot_id: Optional[int]
     first_row_id: Optional[int]
     added_rows: Optional[int]
 
 
-@dataclass(frozen=True)
-class TableMetadataRead:
+class TableMetadataRead(FrozenIceGraphModel):
     metadata: dict[str, Optional[str]]
     current_snapshot: Optional[str]
     snapshot_row_lineage: list[SnapshotRowLineageEntry]

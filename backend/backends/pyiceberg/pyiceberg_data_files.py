@@ -10,7 +10,7 @@ class PyIcebergDataFiles(PyIcebergBackendBase, DataFilesPort):
         reads = self._read_each_file(table_name, [manifest.path for manifest in unique_manifests], self._read_manifest)
         manifest_errors = {path: [error] for path, error in reads.errors.items()}
         try:
-            rows = data_file_rows(unique_manifests, reads.values_by_path)
+            rows = data_file_rows(unique_manifests, reads.values_by_path, manifest_errors)
 
         except Exception as error:
             return DataFilesResult(rows=[], manifest_errors=manifest_errors, batch_error=error)

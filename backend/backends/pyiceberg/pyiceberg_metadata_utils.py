@@ -146,7 +146,7 @@ def _row_lineage_entry(snapshot: Any) -> SnapshotRowLineageEntry:
     snapshot = snapshot if isinstance(snapshot, dict) else {}
 
     return SnapshotRowLineageEntry(
-        optional_int(snapshot.get("snapshot-id")),
-        optional_int(snapshot.get("first-row-id")),
-        optional_int(snapshot.get("added-rows")),
+        snapshot_id=optional_int(snapshot.get("snapshot-id")),
+        first_row_id=optional_int(snapshot.get("first-row-id")),
+        added_rows=optional_int(snapshot.get("added-rows")),
     )

@@ -1,5 +1,4 @@
 import json
-from dataclasses import dataclass
 from functools import cached_property
 from typing import Any, Dict, List, Optional
 
@@ -12,10 +11,10 @@ from collectors.utils import format_statistics_entry_sizes
 from constants import METADATA_FILES_CUTOFF_WARNING, FileType, MAIN_BRANCH_ICEBERG_TABLE_NAME
 from env import Env
 from icegraph_logger import logger
+from base_classes.model import ModelDataError
 from base_classes.utils import timed
 
 
-@dataclass
 class MetadataFileRecord(BaseFile):
     timestamp: Optional[str]
     snapshot_id: Optional[int]
@@ -26,8 +25,8 @@ class MetadataFileRecord(BaseFile):
     current_schema_id: Optional[int]
     sort_order_id: Optional[int]
     refs: Dict[str, Any]
-    properties: Dict[str, str]
-    pointed_snapshots_files: Optional[List[Dict[str, str]]]
+    properties: Dict[str, Any]
+    pointed_snapshots_files: Optional[List[Dict[str, Optional[str]]]]
     pointed_table_statistics_files: Optional[List[Dict[str, Any]]]
     pointed_partition_statistics_files: Optional[List[Dict[str, Any]]]
     pointed_metadata_log_count: Optional[int]
@@ -64,7 +63,12 @@ class CollectMetadata(Collector):
             snap_id_to_path = self._get_snap_id_to_path()
 
             for row in metadata_files_read.rows:
-                self._metadata_files.append(self._parse_metadata_row(row, snap_id_to_path))
+                try:
+                    self._metadata_files.append(self._parse_metadata_row(row, snap_id_to_path))
+
+                except ModelDataError as error:
+                    logger.error(f"[{self._table_name}] Failed to parse metadata file {row['file']}: {error}")
+                    self._bad_metadata_files.append(self._build_bad_metadata_file(row["file"], str(error)))
 
             for file, error in metadata_files_read.errors.items():
                 self._bad_metadata_files.append(self._build_bad_metadata_file(file, error))

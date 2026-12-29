@@ -1,10 +1,12 @@
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
 from typing import Any, Optional, TypedDict
 
+from pydantic import Field, SkipValidation
 
-@dataclass(frozen=True)
-class PartitionStatisticsSource:
+from base_classes.model import FrozenIceGraphModel
+
+
+class PartitionStatisticsSource(FrozenIceGraphModel):
     file_path: str
     file_format: str
 
@@ -15,10 +17,9 @@ class PartitionStatisticsRow(TypedDict, total=False):
     sampled_partitions: Optional[list[dict[str, Any]]]
 
 
-@dataclass(frozen=True)
-class PartitionStatisticsReadResult:
-    rows: list[PartitionStatisticsRow]
-    file_errors: dict[str, str] = field(default_factory=dict)
+class PartitionStatisticsReadResult(FrozenIceGraphModel):
+    rows: SkipValidation[list[PartitionStatisticsRow]]
+    file_errors: dict[str, str] = Field(default_factory=dict)
     batch_error: Optional[str] = None
 
 

@@ -1,5 +1,4 @@
 from collections import defaultdict
-from dataclasses import dataclass
 from typing import Optional
 
 from collectors.collect_manifests import HiddenManifestMetadata, ManifestRecord
@@ -10,7 +9,6 @@ from partition_files.partition_file_records import PartitionFileRecord
 from partition_files.partition_table_metadata import PartitionTableMetadata
 
 
-@dataclass
 class PartitionManifestRecord(ManifestRecord):
     content: int
     partition_spec_id: int
@@ -58,7 +56,7 @@ class PartitionManifestRecordBuilder:
             first_row_id=manifest.first_row_id,
             first_row_id_by_snapshot=None,
             partitions=partitions,
-            total_rows_in_downstream_files=sum(child.row_count or 0 for child in children),
+            total_rows_in_downstream_files=sum(child.row_count for child in children),
             existing_child_files=child_ids,
             deleted_child_files=[],
             child_files=child_ids,

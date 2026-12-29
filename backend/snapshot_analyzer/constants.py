@@ -1,9 +1,9 @@
-from dataclasses import dataclass
 from typing import FrozenSet, Tuple
 
+from base_classes.model import FrozenIceGraphModel
 
-@dataclass(frozen=True)
-class ReplaceSubOperation:
+
+class ReplaceSubOperation(FrozenIceGraphModel):
     label: str
     summary_keys: FrozenSet[str]
 

@@ -1,14 +1,15 @@
 import json
-from dataclasses import dataclass
 from typing import Any, Optional
 
 from backends.backend_provider import get_backend
 from backends.ports.metadata_port import TableMetadataRead
+from base_classes.model import IceGraphModel, ModelDataError
 from base_classes.utils import collect_graph_metadata_file, format_snapshot_summary, timed
 from collectors.collect_partition_statistics import CollectPartitionStatistics, PartitionStatisticsFileRecord
 from collectors.utils import format_statistics_entry_sizes, normalize_legacy_v1_metadata_dict
 from constants import SUPPORTED_FORMAT_VERSIONS, UNSUPPORTED_FORMAT_VERSION_WARNING
 from graph_normalizer.utils import to_json_safe
+from icegraph_logger import logger
 
 
 def collect_format_version_warnings(metadata: dict[str, Any]) -> dict[str, list[str]]:
@@ -30,8 +31,7 @@ STRING_METADATA_FIELDS = {"location", "table-uuid"}
 STATISTICS_METADATA_FIELDS = ("statistics", "partition-statistics")
 
 
-@dataclass
-class SnapshotRowLineage:
+class SnapshotRowLineage(IceGraphModel):
     first_row_id: Optional[int]
     added_rows: Optional[int]
 
@@ -40,6 +40,7 @@ class TableMetadataCollector:
     def __init__(self, table_name: str):
         self._table_name = table_name
         self.snapshot_row_lineage_by_id: dict[int, SnapshotRowLineage] = {}
+        self.partition_statistics_error: str | None = None
 
     @timed
     def collect_latest(self) -> dict[str, Any]:
@@ -60,12 +61,12 @@ class TableMetadataCollector:
                 metadata[key] = [format_statistics_entry_sizes(entry) for entry in metadata[key]]
         metadata["current-snapshot"] = json.loads(metadata_row.current_snapshot) if metadata_row.current_snapshot else None
         self._format_current_snapshot_summary(metadata["current-snapshot"])
-        self._collect_current_partition_statistics(metadata, metadata_path, partition_statistics_files or [])
+        self._collect_current_partition_statistics(metadata, metadata_path, partition_statistics_files)
 
         return to_json_safe({"table-name": self._table_name, "metadata_file_path": metadata_path, **metadata})
 
     def _collect_current_partition_statistics(
-        self, metadata: dict[str, Any], metadata_path: str, partition_statistics_files: list[PartitionStatisticsFileRecord]
+        self, metadata: dict[str, Any], metadata_path: str, partition_statistics_files: list[PartitionStatisticsFileRecord] | None
     ) -> None:
         statistics_file = self._collect_current_partition_statistics_file(metadata, metadata_path, partition_statistics_files)
         if statistics_file is None:
@@ -87,7 +88,7 @@ class TableMetadataCollector:
         }
 
     def _collect_current_partition_statistics_file(
-        self, metadata: dict[str, Any], metadata_path: str, partition_statistics_files: list[PartitionStatisticsFileRecord]
+        self, metadata: dict[str, Any], metadata_path: str, partition_statistics_files: list[PartitionStatisticsFileRecord] | None
     ) -> PartitionStatisticsFileRecord | None:
         snapshot_id = metadata.get("current-snapshot-id")
         if snapshot_id is None or snapshot_id == -1:
@@ -102,19 +103,28 @@ class TableMetadataCollector:
             return None
 
         statistics_file = None
-        for candidate in partition_statistics_files:
+        for candidate in partition_statistics_files or []:
             if candidate.file_path == entry["statistics-path"]:
                 statistics_file = candidate
                 break
         if statistics_file is None:
-            statistics_file = CollectPartitionStatistics(self._table_name, []).collect_file(metadata_path, entry, include_samples=False)
+            try:
+                statistics_file = CollectPartitionStatistics(self._table_name, []).collect_file(metadata_path, entry, include_samples=False)
+
+            except ModelDataError as error:
+                if partition_statistics_files is None:
+                    raise
+
+                self.partition_statistics_error = f"Failed to read the current partition statistics: {error}"
+                logger.error(f"[{self._table_name}] {self.partition_statistics_error}")
 
         return statistics_file
 
     @staticmethod
     def _build_snapshot_row_lineage_by_id(metadata_row: TableMetadataRead) -> dict[int, SnapshotRowLineage]:
         return {
-            snapshot.snapshot_id: SnapshotRowLineage(snapshot.first_row_id, snapshot.added_rows) for snapshot in metadata_row.snapshot_row_lineage
+            snapshot.snapshot_id: SnapshotRowLineage(first_row_id=snapshot.first_row_id, added_rows=snapshot.added_rows)
+            for snapshot in metadata_row.snapshot_row_lineage
         }
 
     @staticmethod

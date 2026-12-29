@@ -1,9 +1,9 @@
 import re
-from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal, InvalidOperation
 from typing import Any, Optional
 
+from base_classes.model import FrozenIceGraphModel
 from partition_files.constants import (
     EMPTY_PARTITION_FILTER_ERROR,
     INVALID_PARTITION_VALUE_ERROR,
@@ -18,8 +18,7 @@ INTEGER_RESULT_TRANSFORMS = {"year", "month", "hour"}
 DECIMAL_TYPE_PATTERN = r"decimal\(\s*\d+\s*,\s*\d+\s*\)"
 
 
-@dataclass(frozen=True)
-class PartitionFilterField:
+class PartitionFilterField(FrozenIceGraphModel):
     name: str
     field_id: int
     transform: str
@@ -29,22 +28,19 @@ class PartitionFilterField:
     value: Any
 
 
-@dataclass(frozen=True)
-class SpecPredicate:
+class SpecPredicate(FrozenIceGraphModel):
     filter_field: PartitionFilterField
     spec_field_name: str
     spec_field_position: int
 
 
-@dataclass(frozen=True)
-class SpecFilter:
+class SpecFilter(FrozenIceGraphModel):
     spec_id: int
     predicates: list[SpecPredicate]
     is_complete: bool
 
 
-@dataclass(frozen=True)
-class PartitionFilter:
+class PartitionFilter(FrozenIceGraphModel):
     fields: list[PartitionFilterField]
     spec_filters: dict[int, SpecFilter]
 
@@ -184,7 +180,7 @@ class PartitionFilterResolver:
         for filter_field in fields:
             for position, spec_field in enumerate(spec.fields):
                 if spec_field.field_id == filter_field.field_id and spec_field.transform != VOID_TRANSFORM:
-                    predicates.append(SpecPredicate(filter_field, spec_field.name, position))
+                    predicates.append(SpecPredicate(filter_field=filter_field, spec_field_name=spec_field.name, spec_field_position=position))
                     break
 
         return SpecFilter(

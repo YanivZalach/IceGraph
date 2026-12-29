@@ -1,9 +1,11 @@
-from dataclasses import dataclass
 from typing import Any, Optional
+
+from pydantic import SkipValidation
 
 from backends.port_values import to_spark_value
 from backends.ports.statistics_port import PartitionStatisticsRow
 from backends.pyiceberg.pyiceberg_values import INT_FIELD, STRING_FIELD, json_field_text, optional_int, project_entry
+from base_classes.model import FrozenIceGraphModel
 
 TABLE_STATISTICS_COLUMN = "statistics"
 STATISTICS_ENTRY_FIELDS = {
@@ -25,14 +27,12 @@ FORMAT_ORDER = [PARQUET_FORMAT, AVRO_FORMAT, ORC_FORMAT]
 UNSUPPORTED_FORMAT_ERROR = "Partition statistics files in format '{file_format}' can't be read."
 
 
-@dataclass(frozen=True)
-class StatisticsFile:
+class StatisticsFile(FrozenIceGraphModel):
     columns: list[str]
-    rows: list[dict[str, Any]]
+    rows: SkipValidation[list[dict[str, Any]]]
 
 
-@dataclass(frozen=True)
-class SampleOptions:
+class SampleOptions(FrozenIceGraphModel):
     include_samples: bool
     max_sample_rows: int
 
