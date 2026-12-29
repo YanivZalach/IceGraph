@@ -1,5 +1,5 @@
 import { Suspense } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { hashKey, useQuery } from "@tanstack/react-query";
 import { Outlet } from "@tanstack/react-router";
 import GraphCollectionChecklist from "../components/GraphCollectionChecklist";
 import PartitionAssistant from "../features/assistant/components/PartitionAssistant";
@@ -10,6 +10,7 @@ import {
   partitionFilesQueryOptions,
 } from "../features/partition/api/partitionFilesQueries";
 import PartitionFilesError from "../features/partition/components/PartitionFilesError";
+import PartitionFilesSelectionProvider from "../features/partition/components/PartitionFilesSelectionProvider";
 import { PartitionDataContext } from "../features/partition/partitionData";
 import {
   formatPartitionFilters,
@@ -94,9 +95,13 @@ const PartitionLayout = () => {
           metadata: metadataQuery.data,
         }}
       >
-        <Suspense fallback={<PageLoader />}>
-          <Outlet />
-        </Suspense>
+        <PartitionFilesSelectionProvider
+          key={hashKey(partitionFilesQueryOptions(request).queryKey)}
+        >
+          <Suspense fallback={<PageLoader />}>
+            <Outlet />
+          </Suspense>
+        </PartitionFilesSelectionProvider>
       </PartitionDataContext.Provider>
       <SpecDetailsOverlay />
       <PartitionAssistant

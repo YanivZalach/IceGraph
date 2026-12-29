@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { useNavigate, useSearch } from "@tanstack/react-router";
 import type {
   DataFileNode,
@@ -9,6 +8,7 @@ import {
   formatGroupByFields,
   parseGroupByFields,
 } from "../fileTree/model/groupByParameter";
+import { usePartitionFilesSelection } from "./partitionFilesSelection";
 
 export const usePartitionFilesState = () => {
   const navigate = useNavigate({ from: "/partition/filetree" });
@@ -17,15 +17,27 @@ export const usePartitionFilesState = () => {
     parseGroupByFields(search.filetree_group_by) ?? [];
   const viewMode = search.filetree_grouping ?? "tree";
   const fileSearch = search.filetree_search ?? "";
-  const [expandedItemIds, setExpandedItemIds] = useState<Set<string> | null>(
-    null,
-  );
-  const [checkedFileIds, setCheckedFileIds] = useState(new Set<string>());
-  const [inspectedItem, setInspectedItem] =
-    useState<InspectedFileTreeItem | null>(null);
+  const {
+    checkedFileIds,
+    setCheckedFileIds,
+    expansion,
+    setExpansion,
+    inspection,
+    setInspection,
+  } = usePartitionFilesSelection();
+  // Folder ids belong to one grouping, and returning from Graph can change the grouping.
+  const groupingKey = `${viewMode}:${search.filetree_group_by ?? ""}`;
+  const expandedItemIds =
+    expansion?.groupingKey === groupingKey ? expansion.itemIds : null;
+  const inspectedItem =
+    inspection?.item.kind === "file" || inspection?.groupingKey === groupingKey
+      ? inspection.item
+      : null;
 
   const clearInspectedGroup = () => {
-    setInspectedItem((current) => (current?.kind === "file" ? current : null));
+    setInspection((current) =>
+      current?.item.kind === "file" ? current : null,
+    );
   };
 
   const toggleIds = (ids: Set<string>, itemIds: string[]): Set<string> => {
@@ -43,8 +55,12 @@ export const usePartitionFilesState = () => {
     fileSearch,
     inspectedItem,
     requestedGroupByFields,
-    setExpandedItemIds,
-    setInspectedItem,
+    setExpandedItemIds: (itemIds: Set<string>) => {
+      setExpansion({ groupingKey, itemIds });
+    },
+    setInspectedItem: (item: InspectedFileTreeItem | null) => {
+      setInspection(item === null ? null : { groupingKey, item });
+    },
     setGroupByFields: (groupByFields: string[]) => {
       void navigate({
         search: (previous) => ({
@@ -55,7 +71,7 @@ export const usePartitionFilesState = () => {
               : formatGroupByFields(groupByFields),
         }),
       });
-      setExpandedItemIds(null);
+      setExpansion(null);
       clearInspectedGroup();
     },
     setViewMode: (nextViewMode: FileTreeViewMode) => {
@@ -65,7 +81,7 @@ export const usePartitionFilesState = () => {
           filetree_grouping: nextViewMode === "tree" ? undefined : nextViewMode,
         }),
       });
-      setExpandedItemIds(null);
+      setExpansion(null);
       clearInspectedGroup();
     },
     setFileSearch: (nextSearch: string) => {
