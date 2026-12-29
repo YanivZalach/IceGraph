@@ -15,7 +15,7 @@ storage settings are PyIceberg's own configuration (`PYICEBERG_CATALOG__<NAME>__
   backend is configured, and `get_backend()` returns the process-wide backend for that setting.
 - `backend/backends/backend.py`: `IcebergBackend`, the full port. It combines one port per area and
   adds `name`, `analysis_errors` and `close()`.
-- `backend/backends/ports/`: one abstract port per area, with its result dataclasses and row
+- `backend/backends/ports/`: one abstract port per area, with its result models and row
   TypedDicts.
 
   | Port | Area |
@@ -50,8 +50,13 @@ storage settings are PyIceberg's own configuration (`PYICEBERG_CATALOG__<NAME>__
   server round trip where the backend allows it. Inputs are what the stage needs (table name, paths,
   snapshot ids, cutoffs, limits), never how one backend obtains it.
 - Inputs and outputs are plain Python: `str`, `int`, `bool`, `arrow.Arrow`, lists, dicts and
-  dataclasses. Row-shaped results are lists of dicts whose keys and value types are fixed by the
-  port's TypedDicts, including `bytearray` bounds and metric maps as lists of `{key, value}`.
+  Pydantic models. Row-shaped results are lists of dicts whose keys and value types are fixed by the
+  port's TypedDicts, including `bytearray` bounds and metric maps as lists of `{key, value}`. Result models skip
+  validation of bulk row lists (`SkipValidation`), and the records built from those rows validate the
+  fields they declare.
+- A value that fails validation raises `ModelDataError`, which is deliberately not a `ValueError`.
+  Synchronous routes return 500 for it, not 400. A failed background job is polled as 400 like every
+  other failed job, with the error in the body.
 - Per-file failures are returned in the result, keyed by file path or snapshot id, so one bad file
   never fails the whole stage.
 - Routes return 400 for `get_backend().analysis_errors`, which must include `TableAnalysisError` and

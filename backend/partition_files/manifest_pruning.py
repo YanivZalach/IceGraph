@@ -1,11 +1,11 @@
 import re
 import struct
-from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from typing import Any, Optional
 
 from backends.ports.partition_files_port import FieldSummary, ManifestListEntry
+from base_classes.model import FrozenIceGraphModel, ModelDataError
 from base_classes.table_action import TableAction
 from base_classes.utils import timed
 from icegraph_logger import logger
@@ -15,8 +15,7 @@ from partition_files.partition_filter import PartitionFilter, SpecFilter, SpecPr
 EPOCH_DATE = date(1970, 1, 1)
 
 
-@dataclass(frozen=True)
-class ManifestCandidate:
+class ManifestCandidate(FrozenIceGraphModel):
     manifest_path: str
     spec_filter: SpecFilter
     content: int
@@ -25,8 +24,7 @@ class ManifestCandidate:
     first_row_id: Optional[int]
 
 
-@dataclass(frozen=True)
-class ManifestPruningResult:
+class ManifestPruningResult(FrozenIceGraphModel):
     manifests: list[ManifestCandidate]
     errors: list[str]
 
@@ -48,6 +46,7 @@ class ManifestPruner(TableAction):
             return ManifestPruningResult(manifests=[], errors=[str(e)])
 
         manifests = []
+        errors = []
         for row in rows:
             spec_filter = self._partition_filter.spec_filters.get(row["partition_spec_id"])
             if spec_filter is None:
@@ -56,18 +55,24 @@ class ManifestPruner(TableAction):
             if self._has_no_live_files(row) or not self._can_contain_match(row, spec_filter):
                 continue
 
-            manifests.append(
-                ManifestCandidate(
-                    manifest_path=row["manifest_path"],
-                    spec_filter=spec_filter,
-                    content=row["content"] or 0,
-                    sequence_number=row["sequence_number"],
-                    added_snapshot_id=row["added_snapshot_id"],
-                    first_row_id=row["first_row_id"],
+            try:
+                manifests.append(
+                    ManifestCandidate(
+                        manifest_path=row["manifest_path"],
+                        spec_filter=spec_filter,
+                        content=row["content"] or 0,
+                        sequence_number=row["sequence_number"],
+                        added_snapshot_id=row["added_snapshot_id"],
+                        first_row_id=row["first_row_id"],
+                    )
                 )
-            )
 
-        return ManifestPruningResult(manifests=manifests, errors=[])
+            except ModelDataError as error:
+                message = f"Skipped manifest {row['manifest_path']}: {error}"
+                logger.error(f"[{self._table_name}] {message}")
+                errors.append(message)
+
+        return ManifestPruningResult(manifests=manifests, errors=errors)
 
     @staticmethod
     def _has_no_live_files(row: ManifestListEntry) -> bool:

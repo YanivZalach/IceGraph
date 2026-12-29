@@ -1,10 +1,10 @@
-from dataclasses import dataclass
 from functools import cached_property
 from typing import List, Optional, Set, Tuple
 
 import polars as pl
 
 from backends.ports.metadata_port import CurrentMetadataFields
+from base_classes.model import IceGraphModel, ModelDataError
 from base_classes.table_action import TableAction
 from constants import SNAPSHOT_NOT_IN_METADATA_LOG_REASON
 from extractors.snapshot_ranges import SnapshotCommit, SnapshotLog, SnapshotLogEntry, SnapshotRange, SnapshotRangesBuilder
@@ -15,18 +15,16 @@ BRANCH_REF_TYPE = "branch"
 MAIN_BRANCH_NAME = "main"
 
 
-@dataclass
-class MetadataFile:
-    path: str
+class MetadataFile(IceGraphModel):
+    path: Optional[str]
     timestamp_ms: int
 
 
-@dataclass
-class CurrentMetadata:
+class CurrentMetadata(IceGraphModel):
     metadata_files: List[MetadataFile]
     snapshots: List[SnapshotCommit]
     snapshot_log: SnapshotLog
-    side_branch_head_ids: Set[int]
+    side_branch_head_ids: Set[Optional[int]]
 
 
 class MetadataLogEntriesExtractor(TableAction):
@@ -55,6 +53,9 @@ class MetadataLogEntriesExtractor(TableAction):
         try:
             return self._backend.read_current_metadata_fields(self._table_name, current_metadata_file)
 
+        except ModelDataError:
+            raise
+
         except Exception as e:
             logger.warning(f"[{self._table_name}] Failed to read the snapshots from the current metadata file", exc_info=True)
             self.missing_snapshot_reason = str(e)
@@ -71,21 +72,23 @@ class MetadataLogEntriesExtractor(TableAction):
 
     @staticmethod
     def _list_metadata_files(metadata_row: CurrentMetadataFields) -> List[MetadataFile]:
-        metadata_files = [MetadataFile(entry["metadata-file"], entry["timestamp-ms"]) for entry in metadata_row.metadata_log or []]
-        metadata_files.append(MetadataFile(metadata_row.file, metadata_row.last_updated_ms))
+        metadata_files = [MetadataFile(path=entry["metadata-file"], timestamp_ms=entry["timestamp-ms"]) for entry in metadata_row.metadata_log or []]
+        metadata_files.append(MetadataFile(path=metadata_row.file, timestamp_ms=metadata_row.last_updated_ms))
 
         return metadata_files
 
     @staticmethod
     def _list_snapshots(metadata_row: CurrentMetadataFields) -> List[SnapshotCommit]:
         return [
-            SnapshotCommit(snapshot["snapshot-id"], snapshot["parent-snapshot-id"], snapshot["timestamp-ms"])
+            SnapshotCommit(snapshot_id=snapshot["snapshot-id"], parent_id=snapshot["parent-snapshot-id"], timestamp_ms=snapshot["timestamp-ms"])
             for snapshot in metadata_row.snapshots or []
         ]
 
     @staticmethod
     def _read_snapshot_log(metadata_row: CurrentMetadataFields) -> SnapshotLog:
-        return SnapshotLog([SnapshotLogEntry(entry["snapshot-id"], entry["timestamp-ms"]) for entry in metadata_row.snapshot_log or []])
+        return SnapshotLog(
+            [SnapshotLogEntry(snapshot_id=entry["snapshot-id"], timestamp_ms=entry["timestamp-ms"]) for entry in metadata_row.snapshot_log or []]
+        )
 
     @staticmethod
     def _find_side_branch_head_ids(metadata_row: CurrentMetadataFields) -> Set[int]:

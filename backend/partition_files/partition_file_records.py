@@ -1,12 +1,12 @@
 import json
-from dataclasses import dataclass
 from decimal import Decimal
 from typing import Optional
 
 from backends.ports.partition_files_port import PartitionEntryRow
+from base_classes.model import ModelDataError
 from base_classes.utils import format_byte_count
 from collectors.collect_data_files import CollectDataFiles, DataFileRecord, HiddenDataFileMetadata
-from collectors.utils import format_partition
+from collectors.utils import FormattedPartitionValue, format_partition
 from iceberg_ports.readable_metrics import RawFileMetrics, ReadableMetricsConverter
 from icegraph_logger import logger
 from partition_files.constants import FILE_CONTENT_DATA
@@ -14,7 +14,6 @@ from partition_files.partition_table_metadata import PartitionTableMetadata
 from partition_files.time_partition_utils import format_time_transform_value
 
 
-@dataclass
 class PartitionFileRecord(DataFileRecord):
     partition_spec_id: int
     partition_match: str
@@ -25,15 +24,23 @@ class PartitionFileRecordBuilder:
         self._metadata = metadata
         self._converter = ReadableMetricsConverter(metadata.current_schema_id, metadata.schemas) if metadata.schemas else None
 
-    def build(self, rows: list[PartitionEntryRow]) -> list[PartitionFileRecord]:
+    def build(self, rows: list[PartitionEntryRow], manifest_errors: dict[str, list[str]]) -> list[PartitionFileRecord]:
         records_by_node_id: dict[str, PartitionFileRecord] = {}
         for entry in rows:
-            record = self._build_file_record(entry)
+            try:
+                record = self._build_file_record(entry)
+
+            except ModelDataError as error:
+                message = f"Skipped data file {entry['file_path']}: {error}"
+                logger.error(message)
+                manifest_errors.setdefault(entry["manifest_path"], []).append(message)
+                continue
+
             existing_record = records_by_node_id.get(record.node_id)
             if existing_record is None:
                 records_by_node_id[record.node_id] = record
             else:
-                existing_record.hidden_data_file_metadata.pointing_manifests.append({"path": entry["manifest_path"], "status": entry["status"]})
+                existing_record.hidden_data_file_metadata.pointing_manifests.extend(record.hidden_data_file_metadata.pointing_manifests)
 
         return list(records_by_node_id.values())
 
@@ -81,7 +88,7 @@ class PartitionFileRecordBuilder:
 
         return record
 
-    def _format_partition(self, entry: PartitionEntryRow) -> list[dict]:
+    def _format_partition(self, entry: PartitionEntryRow) -> list[FormattedPartitionValue]:
         partition = format_partition(json.loads(entry["partition_json"] or "{}", parse_float=Decimal))
         spec = self._metadata.specs_by_id.get(entry["partition_spec_id"])
         transforms = {spec_field.name: spec_field.transform for spec_field in spec.fields} if spec else {}

@@ -1,10 +1,12 @@
 from abc import ABC, abstractmethod
-from dataclasses import dataclass, field
 from typing import Optional, TypedDict
 
+from pydantic import Field, SkipValidation
 
-@dataclass(frozen=True)
-class SnapshotManifestList:
+from base_classes.model import FrozenIceGraphModel
+
+
+class SnapshotManifestList(FrozenIceGraphModel):
     snapshot_id: int
     timestamp: Optional[str]
     manifest_list_path: str
@@ -23,10 +25,9 @@ class ManifestRow(TypedDict):
     snapshot_first_row_ids: list[SnapshotFirstRowId]
 
 
-@dataclass(frozen=True)
-class ManifestsResult:
-    rows: list[ManifestRow]
-    snapshot_errors: dict[int, list[str]] = field(default_factory=dict)
+class ManifestsResult(FrozenIceGraphModel):
+    rows: SkipValidation[list[ManifestRow]]
+    snapshot_errors: dict[int, list[str]] = Field(default_factory=dict)
     batch_error: Optional[Exception] = None
 
 

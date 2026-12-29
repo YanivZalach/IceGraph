@@ -1,21 +1,20 @@
-from dataclasses import dataclass
 from typing import Any, Optional
 
 from backends.port_values import format_epoch_millis
 from backends.ports.snapshots_port import SnapshotMapRow, SnapshotRow
 from backends.pyiceberg.pyiceberg_values import json_field_text, optional_int
+from base_classes.model import FrozenIceGraphModel
 
 OPERATION_KEY = "operation"
 
 
-@dataclass(frozen=True)
-class SnapshotEntry:
+class SnapshotEntry(FrozenIceGraphModel):
     snapshot_id: Optional[int]
     parent_id: Optional[int]
     timestamp_ms: Optional[int]
     manifest_list: Optional[str]
     operation: Optional[str]
-    summary: Optional[dict[str, str]]
+    summary: Optional[dict[str, Any]]
 
 
 def snapshot_entries(snapshots: Any) -> list[SnapshotEntry]:

@@ -1,12 +1,13 @@
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
 import duckdb
+from pydantic import Field
 
 from backends.duckdb.connection import QuackConnectionPool, QuackTarget
 from backends.duckdb.duckdb_utils import sql_string, without_query_position
 from backends.errors import TableAnalysisError
+from base_classes.model import FrozenIceGraphModel
 from icegraph_logger import logger
 
 FILE_PROBE_WORKERS = 8
@@ -14,20 +15,17 @@ CATALOG_SERVER_ERROR = "returned HTTP 500"
 UNLOADABLE_TABLE_ERROR = "Table '{table_name}' is unreachable: the catalog can't load its current metadata file."
 
 
-@dataclass(frozen=True)
-class FileProbeResult:
-    readable_paths: list[str] = field(default_factory=list)
-    errors: dict[str, str] = field(default_factory=dict)
+class FileProbeResult(FrozenIceGraphModel):
+    readable_paths: list[str] = Field(default_factory=list)
+    errors: dict[str, str] = Field(default_factory=dict)
 
 
-@dataclass(frozen=True)
-class FileRead:
+class FileRead(FrozenIceGraphModel):
     rows: list[dict[str, Any]]
     error: Optional[str]
 
 
-@dataclass(frozen=True)
-class FileReads:
+class FileReads(FrozenIceGraphModel):
     rows_by_path: dict[str, list[dict[str, Any]]]
     errors: dict[str, str]
 

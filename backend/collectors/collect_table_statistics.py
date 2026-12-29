@@ -1,4 +1,3 @@
-from dataclasses import dataclass
 from typing import Any, Dict, List, Optional, Set
 
 from base_classes.base_file import BaseFile
@@ -8,9 +7,8 @@ from constants import TABLE_STATISTICS_COLLECTION_ERROR, FileType
 from icegraph_logger import logger
 
 
-@dataclass
 class TableStatisticsFileRecord(BaseFile):
-    snapshot_id: int
+    snapshot_id: Optional[int]
     file_size_in_bytes: str
     file_footer_size_in_bytes: str
     key_metadata: Optional[str]

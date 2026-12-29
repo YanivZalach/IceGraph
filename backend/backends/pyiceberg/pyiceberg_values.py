@@ -1,10 +1,10 @@
 import json
-from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from decimal import Decimal
 from typing import Any, Optional
 from uuid import UUID
 
+from pydantic import SkipValidation
 from pyiceberg.avro.file import AvroFile
 from pyiceberg.io import InputFile
 from pyiceberg.schema import Schema
@@ -24,6 +24,7 @@ from pyiceberg.types import (
 )
 
 from backends.port_values import to_spark_binary
+from base_classes.model import FrozenIceGraphModel
 
 EPOCH_DATE = date(1970, 1, 1)
 EPOCH_DATETIME = datetime(1970, 1, 1)
@@ -42,10 +43,9 @@ class NanosecondDatetime(datetime):
     nanosecond: int = 0
 
 
-@dataclass(frozen=True)
-class AvroRecords:
-    schema: Schema
-    records: list[dict[str, Any]]
+class AvroRecords(FrozenIceGraphModel):
+    avro_schema: Schema
+    records: SkipValidation[list[dict[str, Any]]]
 
 
 def read_avro_records(input_file: InputFile) -> AvroRecords:
@@ -53,7 +53,7 @@ def read_avro_records(input_file: InputFile) -> AvroRecords:
         schema = avro_file.schema
         records = [struct_to_dict(record, schema.as_struct()) for record in avro_file]
 
-    return AvroRecords(schema=schema, records=records)
+    return AvroRecords(avro_schema=schema, records=records)
 
 
 def struct_to_dict(record: Any, struct_type: StructType) -> dict[str, Any]:

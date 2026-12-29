@@ -1,11 +1,21 @@
 from contextlib import suppress
+from typing import TypedDict, Union
 
 import arrow
 
+from base_classes.base_file import BaseFile
+from base_classes.model import ModelDataError
 from base_classes.utils import format_byte_count
+from icegraph_logger import logger
 
 
-def format_partition(partition_dict: dict) -> list[dict]:
+class FormattedPartitionValue(TypedDict):
+    name: str
+    value: Union[bool, int, str, None]
+    formatted_value: str
+
+
+def format_partition(partition_dict: dict) -> list[FormattedPartitionValue]:
     partition = []
     for key, value in (partition_dict or {}).items():
         if value is not None and not isinstance(value, (bool, int, str)):
@@ -19,6 +29,16 @@ def format_partition(partition_dict: dict) -> list[dict]:
         partition.append({"name": key, "value": value, "formatted_value": formatted_value})
 
     return partition
+
+
+def report_skipped_record(pointing_files: list[BaseFile], errors: dict[str, list[str]], record_name: str, error: ModelDataError) -> None:
+    message = f"Skipped {record_name}: {error}"
+    logger.error(message)
+    for pointing_file in pointing_files:
+        pointing_file.errors.append(message)
+
+    if not pointing_files:
+        errors.setdefault(record_name, []).append(message)
 
 
 def format_statistics_entry_sizes(entry: dict) -> dict:

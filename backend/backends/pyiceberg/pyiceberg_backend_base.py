@@ -2,7 +2,6 @@ import functools
 import json
 import threading
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass
 from typing import Any, Callable, Optional
 
 from pyiceberg.catalog import Catalog, load_catalog
@@ -11,6 +10,7 @@ from pyiceberg.io import FileIO, load_file_io
 from pyiceberg.table import Table
 
 from backends.errors import TableAnalysisError
+from base_classes.model import FrozenIceGraphModel
 from icegraph_logger import logger
 
 FILE_READ_WORKERS = 8
@@ -22,20 +22,17 @@ TABLE_PATH_PROPERTIES = ["write.metadata.path", "write.data.path", "write.folder
 PATH_SEPARATOR = "/"
 
 
-@dataclass(frozen=True)
-class CurrentDocument:
+class CurrentDocument(FrozenIceGraphModel):
     file: str
     document: dict[str, Any]
 
 
-@dataclass(frozen=True)
-class FileRead:
+class FileRead(FrozenIceGraphModel):
     value: Any
     error: Optional[str]
 
 
-@dataclass(frozen=True)
-class FileReads:
+class FileReads(FrozenIceGraphModel):
     values_by_path: dict[str, Any]
     errors: dict[str, str]
 

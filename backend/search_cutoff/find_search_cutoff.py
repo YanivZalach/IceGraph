@@ -1,26 +1,26 @@
-from dataclasses import dataclass, field
 from typing import Dict, List, NamedTuple, Optional
 
 import arrow
 import polars as pl
+from pydantic import Field
 
 from backends.backend_provider import get_backend
 from constants import SNAPSHOT_METADATA_WINDOW_WARNING
 from icegraph_logger import logger
 from extractors.metadata_log_entries_extractor import MetadataLogEntriesExtractor
+from base_classes.model import IceGraphModel, ModelDataError
 from base_classes.utils import epoch_millis_to_arrow_utc, timed, to_arrow_utc
 
 PARENT_MANIFEST_LIST_WARNING = "Failed to load parent manifest list for snapshot {parent_id} . Likely already cleaned up, which is expected"
 
 
-@dataclass
-class SearchCutoff:
+class SearchCutoff(IceGraphModel):
     start_snapshot_cutoff: arrow.Arrow = arrow.Arrow.min
     end_snapshot_cutoff: arrow.Arrow = arrow.Arrow.max
     start_metadata_cutoff: arrow.Arrow = arrow.Arrow.min
     end_metadata_cutoff: arrow.Arrow = arrow.Arrow.max
     ignore_manifests_from: Optional[str] = None
-    warnings: Dict[str, List[str]] = field(default_factory=dict)
+    warnings: Dict[str, List[str]] = Field(default_factory=dict)
 
 
 class StartCutoffs(NamedTuple):
@@ -127,6 +127,9 @@ def _get_ignore_manifests_from(table_name: str, parent_id: Optional[int]) -> Opt
 
     try:
         parent_manifest_list = get_backend().find_manifest_list(table_name, parent_id)
+
+    except ModelDataError:
+        raise
 
     except Exception:
         logger.warning(f"[{table_name}] {PARENT_MANIFEST_LIST_WARNING.format(parent_id=parent_id)}", exc_info=True)

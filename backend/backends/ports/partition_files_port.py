@@ -1,8 +1,11 @@
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from typing import TYPE_CHECKING, Optional, TypedDict, Union
+
+from pydantic import SkipValidation
+
+from base_classes.model import FrozenIceGraphModel
 
 if TYPE_CHECKING:
     from partition_files.partition_filter import PartitionFilter
@@ -73,21 +76,18 @@ class PartitionEntryRow(TypedDict):
     partition_match: str
 
 
-@dataclass(frozen=True)
-class PartitionMetadataFile:
-    metadata: dict[str, str]
+class PartitionMetadataFile(FrozenIceGraphModel):
+    metadata: dict[str, Optional[str]]
     snapshot: Optional[str]
     snapshot_timestamps: list[SnapshotTimestamp]
 
 
-@dataclass(frozen=True)
-class PartitionFieldValue:
+class PartitionFieldValue(FrozenIceGraphModel):
     spec_field_name: str
     value: PartitionValue
 
 
-@dataclass(frozen=True)
-class PartitionManifestRead:
+class PartitionManifestRead(FrozenIceGraphModel):
     manifest_path: str
     spec_id: int
     content: int
@@ -97,9 +97,8 @@ class PartitionManifestRead:
     predicates: list[PartitionFieldValue]
 
 
-@dataclass(frozen=True)
-class PartitionEntriesRead:
-    rows: list[PartitionEntryRow]
+class PartitionEntriesRead(FrozenIceGraphModel):
+    rows: SkipValidation[list[PartitionEntryRow]]
     manifest_errors: dict[str, list[str]]
 
 

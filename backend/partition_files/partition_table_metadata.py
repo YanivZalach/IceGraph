@@ -1,7 +1,7 @@
 import json
-from dataclasses import dataclass
 from typing import Any, Optional
 
+from base_classes.model import FrozenIceGraphModel, IceGraphModel
 from base_classes.table_action import TableAction
 from base_classes.utils import collect_graph_metadata_file, timed
 from collectors.utils import normalize_legacy_v1_metadata_dict
@@ -14,28 +14,25 @@ from partition_files.constants import (
 from partition_files.utils import format_epoch_millis
 
 
-@dataclass(frozen=True)
-class PartitionSpecField:
+class PartitionSpecField(FrozenIceGraphModel):
     field_id: int
     name: str
     transform: str
     source_id: Optional[int]
 
 
-@dataclass(frozen=True)
-class PartitionSpec:
+class PartitionSpec(FrozenIceGraphModel):
     spec_id: int
     fields: list[PartitionSpecField]
 
 
-@dataclass
-class PartitionTableMetadata:
+class PartitionTableMetadata(IceGraphModel):
     format_version: int
     specs_by_id: dict[int, PartitionSpec]
     schemas: list[dict[str, Any]]
     current_schema_id: int
     snapshot: dict[str, Any]
-    snapshot_timestamps: dict[int, str]
+    snapshot_timestamps: dict[Optional[int], Optional[str]]
 
 
 class PartitionTableMetadataReader(TableAction):

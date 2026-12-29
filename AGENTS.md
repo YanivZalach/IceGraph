@@ -31,7 +31,11 @@ Instructions for coding agents working in IceGraph.
 - In Python, leave a blank line between the last line of a `try` block and its `except`, and before
   a `return` that follows other statements in the same block. A block whose only statement is a
   `return` needs no blank line.
-- In Python, when a function returns multiple values, return a dataclass instead of a tuple.
+- In Python, when a function returns multiple values, return a model in `backend/` (a dataclass in
+  `icegraph-client/`) instead of a tuple.
+- In `backend/`, define data classes as subclasses of `IceGraphModel` or `FrozenIceGraphModel` from
+  `backend/base_classes/model.py`, not as dataclasses. They are strict, construct them with keyword
+  arguments, and remember that validated lists, dicts and `TypedDict`s are copied.
 - Define Spark schemas and data types using objects from `pyspark.sql.types` (such as
   `StructType`, `StructField`, and `ArrayType`), never DDL schema strings or type-name strings.
 - Define every backend runtime environment setting in `backend/env.py`.

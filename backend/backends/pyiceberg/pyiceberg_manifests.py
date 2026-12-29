@@ -23,7 +23,7 @@ class PyIcebergManifests(PyIcebergBackendBase, ManifestsPort):
         except Exception as error:
             return ManifestsResult(rows=[], snapshot_errors=snapshot_errors, batch_error=error)
 
-        rows = newest_manifest_rows(snapshots, reads.values_by_path, ignored_paths, limit)
+        rows = newest_manifest_rows(snapshots, reads.values_by_path, ignored_paths, limit, snapshot_errors)
 
         return ManifestsResult(rows=rows, snapshot_errors=snapshot_errors)
 

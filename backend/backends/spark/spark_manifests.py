@@ -1,6 +1,6 @@
-from dataclasses import dataclass
 from typing import Optional
 
+from pydantic import SkipValidation
 from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
 from pyspark.sql.types import LongType, StringType, StructField, StructType
@@ -8,6 +8,7 @@ from pyspark.sql.types import LongType, StringType, StructField, StructType
 from backends.ports.manifests_port import ManifestRow, ManifestsPort, ManifestsResult, SnapshotManifestList
 from backends.spark.spark_backend_base import SparkBackendBase
 from backends.spark.spark_utils import read_isolated
+from base_classes.model import FrozenIceGraphModel
 
 SNAPSHOT_TO_TIMESTAMP_SCHEMA = StructType(
     [
@@ -34,9 +35,8 @@ MANIFEST_LIST_READ_SCHEMA = StructType(
 )
 
 
-@dataclass(frozen=True)
-class _UnionedManifests:
-    manifests_df: DataFrame
+class _UnionedManifests(FrozenIceGraphModel):
+    manifests_df: SkipValidation[DataFrame]
     snapshot_errors: dict[int, list[str]]
 
 

@@ -2,9 +2,12 @@ import json
 import os
 import re
 import tempfile
-from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
+
+from pydantic import Field
+
+from base_classes.model import IceGraphModel
 
 WINDOWS_DIRECTORY_NAME = "IceGraph"
 POSIX_DIRECTORY_NAME = "icegraph"
@@ -33,9 +36,8 @@ def config_file() -> Path:
     return config_directory() / CONFIG_FILE_NAME
 
 
-@dataclass
-class SavedVariables:
-    variables: dict[str, str]
+class SavedVariables(IceGraphModel):
+    variables: dict[str, str] = Field(repr=False)
     error: Optional[str]
 
 

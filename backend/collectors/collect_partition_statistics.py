@@ -1,9 +1,9 @@
-from dataclasses import dataclass
 from pathlib import PurePosixPath
 from typing import Any, Dict, List, Optional
 
 from backends.ports.statistics_port import PartitionStatisticsRow, PartitionStatisticsSource
 from base_classes.base_file import BaseFile
+from base_classes.model import ModelDataError
 from base_classes.utils import format_byte_count
 from collectors.collect_metadata import MetadataFileRecord
 from collectors.statistics_collector import HiddenStatisticsMetadata, StatisticsCollector
@@ -18,9 +18,8 @@ DEFAULT_PARTITION_STATISTICS_FILE_FORMAT = "parquet"
 BYTE_COUNT_SUFFIX = "_in_bytes"
 
 
-@dataclass
 class PartitionStatisticsFileRecord(BaseFile):
-    snapshot_id: int
+    snapshot_id: Optional[int]
     file_size_in_bytes: str
     partitions_count: Optional[int]
     partitions_with_deletes: Optional[int]
@@ -71,7 +70,15 @@ class CollectPartitionStatistics(StatisticsCollector):
         statistics_files = {}
         for metadata_file in self._metadata_files:
             for entry in metadata_file_to_added_entries.get(metadata_file.file_path, []):
-                statistics_file = self._parse_statistics_entry(metadata_file.file_path, entry)
+                try:
+                    statistics_file = self._parse_statistics_entry(metadata_file.file_path, entry)
+
+                except ModelDataError as error:
+                    message = f"Failed to read partition statistics entry {entry['statistics-path']}: {error}"
+                    logger.error(f"[{self._table_name}] {message} in {metadata_file.file_path}")
+                    metadata_file.errors.append(message)
+                    continue
+
                 statistics_files[statistics_file.file_path] = statistics_file
                 self._statistics_files.append(statistics_file)
 

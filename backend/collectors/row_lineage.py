@@ -1,16 +1,15 @@
-from dataclasses import dataclass
 from typing import Dict, List, Optional
 
+from base_classes.model import IceGraphModel
 
-@dataclass
-class RowIdAssignment:
+
+class RowIdAssignment(IceGraphModel):
     snapshot_id: int
     snapshot_timestamp: str
     first_row_id: int
 
 
-@dataclass
-class RowIdFields:
+class RowIdFields(IceGraphModel):
     first_row_id: Optional[int]
     first_row_id_by_snapshot: Optional[Dict[str, int]]
 

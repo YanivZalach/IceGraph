@@ -1,4 +1,3 @@
-from dataclasses import dataclass
 from typing import Any, Optional
 
 from backends.duckdb.duckdb_backend_base import DuckDbBackendBase
@@ -6,10 +5,10 @@ from backends.duckdb.duckdb_data_files_sql import build_data_files_sql, build_pa
 from backends.duckdb.duckdb_utils import avro_probe_sql
 from backends.port_values import map_to_key_value_list, to_spark_binary
 from backends.ports.data_files_port import DataFileRow, DataFilesPort, DataFilesResult, ManifestToRead
+from base_classes.model import FrozenIceGraphModel
 
 
-@dataclass(frozen=True)
-class ManifestGroups:
+class ManifestGroups(FrozenIceGraphModel):
     groups: list[list[tuple[int, ManifestToRead]]]
     manifest_errors: dict[str, list[str]]
     batch_error: Optional[Exception] = None

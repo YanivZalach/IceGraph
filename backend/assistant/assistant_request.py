@@ -1,6 +1,7 @@
-from dataclasses import dataclass
+from pydantic import Field
 
 from assistant.constants import ASSISTANT_ROLE, PAGE_DESCRIPTIONS, USER_ROLE
+from base_classes.model import IceGraphModel
 
 
 def _is_valid_text(text: str) -> bool:
@@ -59,14 +60,13 @@ def _find_text_problem(body: dict) -> str | None:
     return None
 
 
-@dataclass
-class AssistantRequest:
+class AssistantRequest(IceGraphModel):
     table_name: str
     page: str
     start_snapshot_id: str
     end_snapshot_id: str
-    context: str
-    messages: list[dict]
+    context: str = Field(repr=False)
+    messages: list[dict[str, str]] = Field(repr=False)
 
     @staticmethod
     def find_problem(body) -> str | None:

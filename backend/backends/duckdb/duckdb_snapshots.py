@@ -1,5 +1,4 @@
 import json
-from dataclasses import dataclass
 from typing import Optional
 
 import arrow
@@ -7,6 +6,7 @@ import arrow
 from backends.duckdb.duckdb_metadata_log import DuckDbMetadataLog
 from backends.duckdb.duckdb_utils import epoch_millis_utc_string, sql_int, sql_string, utc_cutoff_string
 from backends.ports.snapshots_port import SnapshotLookup, SnapshotMapRow, SnapshotRow, SnapshotsPort
+from base_classes.model import FrozenIceGraphModel
 
 
 class DuckDbSnapshots(DuckDbMetadataLog, SnapshotsPort):
@@ -112,8 +112,7 @@ class DuckDbSnapshots(DuckDbMetadataLog, SnapshotsPort):
         """
 
 
-@dataclass(frozen=True)
-class BeforeClause:
+class BeforeClause(FrozenIceGraphModel):
     cte: str
     source: str
     where: str

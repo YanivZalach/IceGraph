@@ -1,5 +1,4 @@
 from abc import ABC, abstractmethod
-from dataclasses import dataclass
 from typing import Dict, List, Optional, Set
 
 from base_classes.base_file import BaseFile, HiddenFile
@@ -10,7 +9,6 @@ from constants import STATISTICS_ATTRIBUTION_WARNING, STATISTICS_BEFORE_RANGE_ER
 from icegraph_logger import logger
 
 
-@dataclass
 class HiddenStatisticsMetadata(HiddenFile):
     added_by_metadata_file: str
 

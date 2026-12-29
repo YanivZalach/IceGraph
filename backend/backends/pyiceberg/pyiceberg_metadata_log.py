@@ -1,19 +1,17 @@
-from dataclasses import dataclass
 from typing import Any, Optional
 
 from backends.pyiceberg.pyiceberg_backend_base import PyIcebergBackendBase
 from backends.pyiceberg.pyiceberg_values import optional_int
+from base_classes.model import FrozenIceGraphModel
 
 
-@dataclass(frozen=True)
-class MetadataLogEntry:
+class MetadataLogEntry(FrozenIceGraphModel):
     file: str
     timestamp_ms: int
     latest_snapshot_id: Optional[int]
 
 
-@dataclass(frozen=True)
-class SnapshotLogPoint:
+class SnapshotLogPoint(FrozenIceGraphModel):
     snapshot_id: Optional[int]
     timestamp_ms: int
     position: int
@@ -46,7 +44,7 @@ def _snapshot_log_points(entries: Any) -> list[SnapshotLogPoint]:
     for position, entry in enumerate(_dict_entries(entries)):
         timestamp_ms = optional_int(entry.get("timestamp-ms"))
         if timestamp_ms is not None:
-            points.append(SnapshotLogPoint(optional_int(entry.get("snapshot-id")), timestamp_ms, position))
+            points.append(SnapshotLogPoint(snapshot_id=optional_int(entry.get("snapshot-id")), timestamp_ms=timestamp_ms, position=position))
 
     return points
 

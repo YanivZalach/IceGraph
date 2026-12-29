@@ -5,11 +5,11 @@
 
 import base64
 import struct
-from dataclasses import dataclass
 from decimal import Decimal
 from typing import Any, Dict, List
 from uuid import UUID
 
+from base_classes.model import FrozenIceGraphModel
 from iceberg_ports.date_time_decoder import decode_date, decode_nanosecond_timestamp, decode_time, decode_timestamp
 
 SUPPORTED_METADATA_VERSION = 1
@@ -20,8 +20,7 @@ BASIC_TYPE_OBJECT = 2
 BASIC_TYPE_ARRAY = 3
 
 
-@dataclass(frozen=True)
-class VariantMetadata:
+class VariantMetadata(FrozenIceGraphModel):
     keys: List[str]
     size_in_bytes: int
 

@@ -6,10 +6,10 @@ import sys
 import time
 import urllib.request
 import webbrowser
-from dataclasses import dataclass
 from pathlib import Path
 from typing import IO, Optional
 
+from base_classes.model import FrozenIceGraphModel
 from desktop.config_file import INSTANCE_FILE_NAME, LOCK_FILE_NAME, LOG_FILE_NAME, WINDOWS_OS_NAME, config_directory
 
 SERVER_ARGUMENT = "--server"
@@ -26,8 +26,7 @@ SETTINGS_PATH = "/api/v1/desktop/settings"
 ENTRY_SCRIPT = Path(__file__).resolve().parent.parent / "icegraph_desktop.py"
 
 
-@dataclass(frozen=True)
-class ServerProcess:
+class ServerProcess(FrozenIceGraphModel):
     process: subprocess.Popen
     url: str
 

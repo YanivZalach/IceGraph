@@ -1,15 +1,17 @@
-from dataclasses import dataclass, field
 from typing import Any, Optional
+
+from pydantic import Field
 
 from backends.port_values import DATA_FILE_CONTENT_DATA, MANIFEST_ENTRY_STATUS_DELETED, map_to_key_value_list
 from backends.ports.data_files_port import DataFileRow, ManifestToRead
 from backends.pyiceberg.pyiceberg_values import AvroRecords
+from base_classes.model import FrozenIceGraphModel, IceGraphModel, ModelDataError
+from icegraph_logger import logger
 
 METRIC_COLUMNS = ["column_sizes", "value_counts", "null_value_counts", "nan_value_counts", "lower_bounds", "upper_bounds"]
 
 
-@dataclass(frozen=True)
-class ManifestEntry:
+class ManifestEntry(FrozenIceGraphModel):
     manifest: ManifestToRead
     status: int
     data_file: dict[str, Any]
@@ -18,14 +20,15 @@ class ManifestEntry:
     row_id_offset: Optional[int]
 
 
-@dataclass
-class DataFileGroup:
+class DataFileGroup(IceGraphModel):
     latest: ManifestEntry
     earliest: ManifestEntry
-    entries: list[ManifestEntry] = field(default_factory=list)
+    entries: list[ManifestEntry] = Field(default_factory=list)
 
 
-def data_file_rows(manifests: list[ManifestToRead], records_by_path: dict[str, AvroRecords]) -> list[DataFileRow]:
+def data_file_rows(
+    manifests: list[ManifestToRead], records_by_path: dict[str, AvroRecords], manifest_errors: dict[str, list[str]]
+) -> list[DataFileRow]:
     groups: dict[str, DataFileGroup] = {}
     partition_fields: dict[str, None] = {}
     for manifest in manifests:
@@ -34,7 +37,7 @@ def data_file_rows(manifests: list[ManifestToRead], records_by_path: dict[str, A
 
         records = records_by_path[manifest.path]
         partition_fields.update(dict.fromkeys(_partition_field_names(records)))
-        for entry in _manifest_entries(manifest, records.records):
+        for entry in _manifest_entries(manifest, records.records, manifest_errors):
             _add_entry(groups, entry)
 
     rows = [_data_file_row(node_id, group, partition_fields) for node_id, group in groups.items()]
@@ -45,12 +48,12 @@ def data_file_rows(manifests: list[ManifestToRead], records_by_path: dict[str, A
 
 
 def _partition_field_names(records: AvroRecords) -> list[str]:
-    partition_type = records.schema.find_type("data_file.partition")
+    partition_type = records.avro_schema.find_type("data_file.partition")
 
     return [partition_field.name for partition_field in partition_type.fields]
 
 
-def _manifest_entries(manifest: ManifestToRead, records: list[dict[str, Any]]) -> list[ManifestEntry]:
+def _manifest_entries(manifest: ManifestToRead, records: list[dict[str, Any]], manifest_errors: dict[str, list[str]]) -> list[ManifestEntry]:
     entries = []
     preceding_unassigned_rows = 0
     for record in records:
@@ -60,16 +63,23 @@ def _manifest_entries(manifest: ManifestToRead, records: list[dict[str, Any]]) -
         stored_first_row_id = data_file.get("first_row_id")
         is_data_file = manifest.has_row_id_assignments and content == DATA_FILE_CONTENT_DATA
         inherits_row_id = is_data_file and record["status"] != MANIFEST_ENTRY_STATUS_DELETED and stored_first_row_id is None
-        entries.append(
-            ManifestEntry(
-                manifest=manifest,
-                status=record["status"],
-                data_file={**data_file, "content": content},
-                node_id=_node_id(data_file),
-                stored_first_row_id=stored_first_row_id if is_data_file else None,
-                row_id_offset=preceding_unassigned_rows if inherits_row_id else None,
+        try:
+            entries.append(
+                ManifestEntry(
+                    manifest=manifest,
+                    status=record["status"],
+                    data_file={**data_file, "content": content},
+                    node_id=_node_id(data_file),
+                    stored_first_row_id=stored_first_row_id if is_data_file else None,
+                    row_id_offset=preceding_unassigned_rows if inherits_row_id else None,
+                )
             )
-        )
+
+        except ModelDataError as error:
+            message = f"Skipped data file {data_file.get('file_path')}: {error}"
+            logger.error(f"{message} in {manifest.path}")
+            manifest_errors.setdefault(manifest.path, []).append(message)
+
         if inherits_row_id:
             preceding_unassigned_rows += data_file.get("record_count") or 0
 

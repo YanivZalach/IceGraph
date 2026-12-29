@@ -1,4 +1,3 @@
-from dataclasses import dataclass
 from functools import partial
 from typing import Any, Optional
 
@@ -13,6 +12,7 @@ from backends.duckdb.duckdb_statistics_sql import (
 from backends.duckdb.duckdb_utils import parquet_probe_sql, sql_string, sql_string_list
 from backends.port_values import to_spark_value
 from backends.ports.statistics_port import PartitionStatisticsReadResult, PartitionStatisticsRow, PartitionStatisticsSource
+from base_classes.model import FrozenIceGraphModel
 from icegraph_logger import logger
 
 ORC_UNSUPPORTED_ERROR = "ORC partition statistics files can't be read by the DuckDB backend."
@@ -20,14 +20,12 @@ PARQUET_FORMAT = "parquet"
 READERS = {PARQUET_FORMAT: "read_parquet", "avro": "read_avro"}
 
 
-@dataclass(frozen=True)
-class FileColumns:
+class FileColumns(FrozenIceGraphModel):
     columns: dict[str, list[str]]
     errors: dict[str, str]
 
 
-@dataclass(frozen=True)
-class SampleOptions:
+class SampleOptions(FrozenIceGraphModel):
     include_samples: bool
     max_sample_rows: int
 
@@ -42,7 +40,9 @@ class DuckDbPartitionStatistics(DuckDbBackendBase):
     ) -> PartitionStatisticsReadResult:
         file_errors: dict[str, str] = {}
         try:
-            rows = self._read_statistics_rows(table_name, sources, SampleOptions(include_samples, max_sample_rows), file_errors)
+            rows = self._read_statistics_rows(
+                table_name, sources, SampleOptions(include_samples=include_samples, max_sample_rows=max_sample_rows), file_errors
+            )
 
         except Exception as e:
             logger.error(f"[{table_name}] Partition statistics batch read error", exc_info=True)
@@ -88,7 +88,14 @@ class DuckDbPartitionStatistics(DuckDbBackendBase):
     ) -> dict[str, PartitionStatisticsRow]:
         paths = list(columns.keys())
         format_columns = {column for names in columns.values() for column in names}
-        query = StatisticsQuery(reader, paths, format_columns, union_columns, samples.include_samples, samples.max_sample_rows)
+        query = StatisticsQuery(
+            reader=reader,
+            paths=paths,
+            format_columns=format_columns,
+            union_columns=union_columns,
+            include_samples=samples.include_samples,
+            max_sample_rows=samples.max_sample_rows,
+        )
         rows_by_path = {row[FILE_COLUMN]: row for row in self._query(build_statistics_sql(query))}
 
         return {path: _statistics_row(path, rows_by_path.get(path), union_columns, samples.include_samples) for path in paths}

@@ -1,5 +1,4 @@
 from contextlib import suppress
-from dataclasses import dataclass
 from typing import Any
 
 from pyspark.errors import PySparkException
@@ -9,6 +8,7 @@ from pyspark.sql import functions as F
 from backends.ports.catalog_port import CatalogPort, DescriptionRow, DescriptionSection, TableDescription
 from backends.spark.spark_backend_base import SparkBackendBase
 from backends.spark.spark_catalog_utils import convert_type
+from base_classes.model import FrozenIceGraphModel
 from env import Env
 from icegraph_logger import logger
 
@@ -20,8 +20,7 @@ TABLE_PROPERTIES_ROW_NAME = "Table Properties"
 PARTITION_SECTION_TITLES = {"Partition Information", "Partitioning"}
 
 
-@dataclass(frozen=True)
-class DescribeFormattedResult:
+class DescribeFormattedResult(FrozenIceGraphModel):
     column_rows: list[DescriptionRow]
     sections: list[DescriptionSection]
 

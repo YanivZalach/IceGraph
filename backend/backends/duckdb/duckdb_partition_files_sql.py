@@ -1,4 +1,3 @@
-from dataclasses import dataclass
 from datetime import date
 from decimal import Decimal
 from typing import Any, Optional
@@ -6,6 +5,7 @@ from typing import Any, Optional
 from backends.duckdb.duckdb_utils import quote_identifier, sql_int, sql_optional_int, sql_string
 from backends.port_values import DATA_FILE_CONTENT_DATA, MANIFEST_ENTRY_STATUS_DELETED
 from backends.ports.partition_files_port import PartitionManifestRead
+from base_classes.model import FrozenIceGraphModel
 
 MAX_DECIMAL_PRECISION = 38
 
@@ -28,8 +28,7 @@ DATA_FILE_COLUMNS = [
 ]
 
 
-@dataclass(frozen=True)
-class EntryFields:
+class EntryFields(FrozenIceGraphModel):
     entry: set[str]
     data_file: set[str]
 

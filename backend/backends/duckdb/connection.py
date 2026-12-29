@@ -1,12 +1,13 @@
 import queue
 import threading
 from contextlib import contextmanager
-from dataclasses import dataclass
 from typing import Iterator
 
 import duckdb
+from pydantic import Field
 
 from backends.duckdb.duckdb_utils import sql_string
+from base_classes.model import FrozenIceGraphModel
 from icegraph_logger import logger
 
 REMOTE_ALIAS = "remote"
@@ -14,10 +15,9 @@ MAX_IDLE_CONNECTIONS = 16
 HEALTH_CHECK_SQL = "SELECT 1"
 
 
-@dataclass(frozen=True)
-class QuackTarget:
+class QuackTarget(FrozenIceGraphModel):
     uri: str
-    token: str
+    token: str = Field(repr=False)
     disable_ssl: bool
 
 
